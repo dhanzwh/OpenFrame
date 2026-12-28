@@ -15,6 +15,15 @@ The 1.6.1 source does **not** contain a public `CompositingVideoSinkProvider`. I
 
 Therefore there is no supported, direct application-level injection point for a custom `VideoFrameProcessor.Factory` into the stock 1.6.1 renderer. Do not copy newer-version API examples into this pinned dependency.
 
+
+### Exact 1.6.1 VideoSink boundary
+
+The public interface is marked `@UnstableApi` and is not a small frame callback. It includes renderer enable/start/stop/disable notifications, initialization and flush, readiness/end-of-stream queries, input-surface access, stream timestamp adjustment, output-surface set/clear, playback speed, frame-rate strategy, wakeup/listener callbacks, input-stream changes, frame/bitmap submission, and incremental rendering. `handleInputFrame` supplies a `VideoFrameHandler` whose `render(timestampNs)` or `skip()` method decides the fate of each decoded output frame.
+
+The stock `DefaultVideoSink` is package-private. In 1.6.1 it uses internal `VideoFrameReleaseControl` and `VideoFrameRenderControl` for release scheduling and frame timing, and its input/output surfaces are the same. Consequently, an app-level custom sink cannot simply delegate to or wrap the stock implementation. A real pass-through prototype must either implement a minimal, correct scheduling/surface lifecycle itself or prove another public composition route. Calling `VideoFrameHandler.render` immediately is not sufficient evidence of correct A/V synchronization, readiness, or frame pacing.
+
+The builder setter is public, but that does not make the internal default sink or its scheduling primitives public. Keep this distinction explicit in the prototype design.
+
 ## What VideoFrameProcessor actually exposes
 
 The public `VideoFrameProcessor` API is surface/texture-oriented:
