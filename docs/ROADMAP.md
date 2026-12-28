@@ -23,7 +23,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Pipeline architecture and constraints | Completed | Data flow, bypass requirements, metadata and ownership risks documented |
 | Presentation timestamp planner | Completed | Factors 2–8, monotonic timestamps, invalid-input and overflow tests pass |
 | Unit-test and CI integration | Completed | GitHub Actions run 52318736495 passed unit tests and debug APK build |
-| Frame metadata model | Completed | Timestamp, geometry, pixel layout, colour/HDR and rotation validation tests pass in run 52319925100 |
+| Frame metadata model | Completed | Timestamp, geometry, pixel layout, colour/HDR and rotation validation tests pass in runs 52319925100 and [52329806267](https://github.com/dhanzwh/OpenFrame/actions/runs/52329806267); plane metadata is defensively copied and immutable |
 | Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
 | Bounded decoded-frame queue | Completed | Fixed capacity, overflow policy, monotonic timestamps, ownership transfer, and exception-safe cleanup; unit tests, debug APK build and artifact upload passed in [run 52328391792](https://github.com/dhanzwh/OpenFrame/actions/runs/52328391792) |
 | Shared reference-counted lease | Completed | Final resource callback occurs once after all retained tokens are released; run 52322201322 passed |
@@ -32,7 +32,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Media3 listener observation adapter | Implemented; CI passed | Reusable listener decorator records format/timing/lifecycle callbacks; run 52325146775 passed tests and APK build; not wired to production playback because Media3 1.6.1 lacks the attempted public factory injection seam |
 | Pass-through Media3 VideoSink prototype | Planned | Use public 1.6.1 VideoSink API; preserve original frames and validate lifecycle/readiness/scheduling before any processing |
 | Decoder/frame acquisition prototype | Planned | Validate actual pixel/texture access, ownership, synchronization and output scheduling |
-| Asynchronous backend contract | Implemented; CI pending | Capability checks, async completion, cancellation, explicit ownership/bypass semantics, exact planned output cadence, and defensive immutable output-frame list snapshot |
+| Asynchronous backend contract | Implemented; CI passed | Capability checks, async completion, cancellation, explicit ownership/bypass semantics, exact planned output cadence, and defensive immutable output-frame list snapshot; unit tests, debug APK build and artifact upload passed in [run 52329243642](https://github.com/dhanzwh/OpenFrame/actions/runs/52329243642) |
 | Timing instrumentation primitives | Implemented; CI steps passed | Fixed-size queue-depth, outcome, latency and deadline-miss aggregates; run 52323694998 passed unit tests, APK build and artifact upload; live wiring waits for decoder/backend integration |
 
 Detailed acquisition trade-offs and prototype acceptance criteria: [Media3 frame acquisition investigation](MEDIA3_FRAME_ACQUISITION.md).
