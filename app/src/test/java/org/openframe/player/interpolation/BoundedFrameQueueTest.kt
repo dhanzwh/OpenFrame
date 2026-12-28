@@ -9,18 +9,24 @@ import org.junit.Test
 class BoundedFrameQueueTest {
     private class TestLease(
         override val bufferId: Long,
-        override val ownership: FrameBufferOwnership = FrameBufferOwnership.PIPELINE_OWNED
+        override val ownership: FrameBufferOwnership = FrameBufferOwnership.PIPELINE_OWNED,
+        private val failOnRelease: Boolean = false
     ) : FrameBufferLease {
         var releaseCount = 0
             private set
 
         override fun release() {
             releaseCount += 1
+            if (failOnRelease) error("release failed for $bufferId")
         }
     }
 
-    private fun frame(timestampUs: Long, id: Long): Pair<LeasedFrame, TestLease> {
-        val lease = TestLease(id)
+    private fun frame(
+        timestampUs: Long,
+        id: Long,
+        failOnRelease: Boolean = false
+    ): Pair<LeasedFrame, TestLease> {
+        val lease = TestLease(id, failOnRelease = failOnRelease)
         val descriptor = FrameDescriptor(
             presentationTimeUs = timestampUs,
             geometry = FrameGeometry(16, 16, 16, 16),
@@ -108,6 +114,53 @@ class BoundedFrameQueueTest {
         assertEquals(FrameQueueOfferResult.RejectedNonMonotonic, queue.offer(discontinuous))
         queue.clear(resetTimestamp = true)
         assertEquals(FrameQueueOfferResult.Accepted, queue.offer(discontinuous))
+    }
+
+    @Test
+    fun clearAttemptsEveryReleaseAndPreservesLaterFailuresAsSuppressed() {
+        val queue = BoundedFrameQueue(3)
+        val (first, firstLease) = frame(10L, 1L, failOnRelease = true)
+        val (second, secondLease) = frame(20L, 2L)
+        val (third, thirdLease) = frame(30L, 3L, failOnRelease = true)
+        queue.offer(first)
+        queue.offer(second)
+        queue.offer(third)
+
+        val failure = try {
+            queue.clear()
+            error("Expected release failure")
+        } catch (error: IllegalStateException) {
+            error
+        }
+
+        assertEquals("release failed for 1", failure.message)
+        assertEquals(1, failure.suppressed.size)
+        assertEquals(1, firstLease.releaseCount)
+        assertEquals(1, secondLease.releaseCount)
+        assertEquals(1, thirdLease.releaseCount)
+        assertEquals(0, queue.size)
+    }
+
+    @Test
+    fun closeRemainsClosedAndAttemptsEveryReleaseWhenCallbackThrows() {
+        val queue = BoundedFrameQueue(2)
+        val (first, firstLease) = frame(10L, 1L, failOnRelease = true)
+        val (second, secondLease) = frame(20L, 2L)
+        queue.offer(first)
+        queue.offer(second)
+
+        try {
+            queue.close()
+            error("Expected release failure")
+        } catch (error: IllegalStateException) {
+            assertEquals("release failed for 1", error.message)
+        }
+        queue.close()
+
+        assertTrue(queue.isClosed)
+        assertEquals(1, firstLease.releaseCount)
+        assertEquals(1, secondLease.releaseCount)
+        assertNull(queue.poll())
     }
 
     @Test
