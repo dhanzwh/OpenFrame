@@ -39,7 +39,7 @@ class BoundedFrameQueue(
      * Offers a frame. On DROP_OLDEST, the evicted lease is released after leaving
      * the queue lock. Rejected packets remain caller-owned and must be released
      * or retried by the caller.
-     */
+         */
     fun offer(frame: LeasedFrame): FrameQueueOfferResult {
         var evicted: LeasedFrame? = null
         val result = synchronized(lock) {
@@ -74,8 +74,10 @@ class BoundedFrameQueue(
     }
 
     /**
-     * Releases all queued leases. By default, timestamp ordering continues across
-     * clear; pass resetTimestamp=true after a seek or a known stream discontinuity.
+     * Releases all queued leases. Every release is attempted even if an earlier
+     * callback throws; the first failure is rethrown with later failures suppressed.
+     * By default, timestamp ordering continues across clear; pass resetTimestamp=true
+     * after a seek or a known stream discontinuity.
      */
     fun clear(resetTimestamp: Boolean = false) {
         val removed = synchronized(lock) {
@@ -84,10 +86,13 @@ class BoundedFrameQueue(
             if (resetTimestamp) lastAcceptedPresentationTimeUs = null
             snapshot
         }
-        removed.forEach { it.bufferLease.release() }
+        releaseAll(removed)
     }
 
-    /** Closes the queue and releases every frame it still owns. Idempotent. */
+    /**
+     * Closes the queue and releases every frame it still owns. State is closed before
+     * callbacks run, so a callback failure cannot make the queue reusable. Idempotent.
+     */
     override fun close() {
         val removed = synchronized(lock) {
             if (closed) return
@@ -96,7 +101,19 @@ class BoundedFrameQueue(
             frames.clear()
             snapshot
         }
-        removed.forEach { it.bufferLease.release() }
+        releaseAll(removed)
+    }
+
+    private fun releaseAll(removed: List<LeasedFrame>) {
+        var failure: Throwable? = null
+        removed.forEach { frame ->
+            try {
+                frame.bufferLease.release()
+            } catch (error: Throwable) {
+                if (failure == null) failure = error else failure!!.addSuppressed(error)
+            }
+        }
+        failure?.let { throw it }
     }
 }
 
