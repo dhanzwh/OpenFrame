@@ -32,7 +32,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Media3 listener observation adapter | Implemented; CI passed | Reusable listener decorator records format/timing/lifecycle callbacks; run 52325146775 passed tests and APK build; not wired to production playback because Media3 1.6.1 lacks the attempted public factory injection seam |
 | Pass-through Media3 VideoSink prototype | Planned | Use public 1.6.1 VideoSink API; preserve original frames and validate lifecycle/readiness/scheduling before any processing |
 | Decoder/frame acquisition prototype | Planned | Validate actual pixel/texture access, ownership, synchronization and output scheduling |
-| Asynchronous backend contract | Implemented; CI passed | Capability checks, async completion, cancellation, explicit ownership/bypass semantics and exact planned output cadence |
+| Asynchronous backend contract | Implemented; CI pending | Capability checks, async completion, cancellation, explicit ownership/bypass semantics, exact planned output cadence, and defensive immutable output-frame list snapshot |
 | Timing instrumentation primitives | Implemented; CI steps passed | Fixed-size queue-depth, outcome, latency and deadline-miss aggregates; run 52323694998 passed unit tests, APK build and artifact upload; live wiring waits for decoder/backend integration |
 
 Detailed acquisition trade-offs and prototype acceptance criteria: [Media3 frame acquisition investigation](MEDIA3_FRAME_ACQUISITION.md).
