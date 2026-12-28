@@ -62,6 +62,20 @@ The public API does not expose a generic CPU-readable decoded pixel buffer or a 
 
 **Assessment:** fallback option only if Media3 renderer/sink extension points cannot support the required frame insertion semantics.
 
+## Implemented prototype: Media3 processor observation seam
+
+OpenFrame now has an isolated Media3 1.6.1 observation adapter:
+
+- `ObservingVideoFrameProcessorFactory` delegates all processor creation to Media3's default `DefaultVideoFrameProcessor.Factory` and wraps only the listener.
+- Events capture input stream type/geometry/frame rate, output geometry/frame rate, output presentation timestamps, processing errors and end-of-stream.
+- Listener callbacks are forwarded to Media3's original listener. Observer exceptions are contained so diagnostics cannot break the playback callback path.
+- `OpenFrameRenderersFactory` replaces the default MediaCodec video renderer with a narrow subclass that injects the observing factory into `PlaybackVideoGraphWrapper.Builder`.
+- The processor graph is only created when video effects are configured. Ordinary playback without effects continues through the regular direct renderer path; no no-op effect is enabled automatically.
+
+**Important limitation:** this listener exposes timing and format metadata, not decoded pixel planes or texture handles. The adapter is a lifecycle/timing probe, not a frame-capture API or interpolation backend. The implementation uses Media3's `PlaybackVideoGraphWrapper`, which is marked library-group restricted and unstable. Keep it pinned to Media3 1.6.1 and treat it as an experimental seam, not a stable public integration contract. Revisit the public `VideoSinkProvider` route when upgrading Media3 and verify the exact API for that version.
+
+The custom renderer reproduces the 1.6.1 default renderer configuration used by this app. If renderer defaults or custom settings are added, keep the subclass builder configuration synchronized with `DefaultRenderersFactory`.
+
 ## Decision for the next prototype
 
 Do not add a native inference runtime, GPU library, or new Media3 effect dependency yet.
