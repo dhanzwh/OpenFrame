@@ -11,8 +11,8 @@ Status: Planned, In progress, Completed or Blocked. Status reflects implementati
 | Android project scaffold | Completed | Gradle project, app module and launcher activity exist |
 | Material 3 system theme | Completed | UI follows Android light/dark system setting |
 | Media3 dependency baseline | Completed | Playback framework declared and version pinned |
-| Local media picker | Planned | User selects a local video through Storage Access Framework |
-| Media3 playback screen | Planned | Selected video plays, pauses and seeks |
+| Local media picker | In progress | User selects a local video through Storage Access Framework |
+| Media3 playback screen | In progress | Selected video plays, pauses and seeks |
 | Audio/subtitle controls | Planned | Available tracks can be inspected and selected |
 | Lifecycle handling | Planned | Player releases resources correctly |
 | Playback diagnostics | Planned | Playback state, dimensions and available frame-rate information are surfaced |
