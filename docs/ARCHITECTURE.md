@@ -20,40 +20,41 @@ The standard Media3 renderer remains authoritative.
        |
        | decoded-frame access (not implemented)
        v
-    Frame descriptor + explicit buffer ownership
+    FrameDescriptor + FrameBufferLease
        |
        v
-    Bounded frame-pair queue
+    Bounded frame-pair queue (not implemented)
        |
        v
-    Interpolation backend contract
+    Interpolation backend contract (not implemented)
        |-- bypass / original-frame path
        |-- future GPU backend
        |-- future neural backend
        |
        v
-    Output scheduler / renderer
+    Output scheduler / renderer (not implemented)
 
-This is a target architecture, not a claim that decoded frames are currently exposed or processed by OpenFrame. A normal ExoPlayer Player.Listener provides playback events and track information, not decoded pixel buffers. A separate supported integration strategy must be proven before attempting pixel processing.
+This is a target architecture, not a claim that decoded frames are currently exposed or processed by OpenFrame. A normal ExoPlayer Player.Listener provides playback events and track information, not decoded pixel buffers.
 
-## Phase 2 timing primitive
+## Timing and metadata primitives
 
 FrameTimingPlanner is a pure Kotlin utility that calculates intermediate presentation timestamps between two source timestamps. It supports factors 2–8, rejects invalid inputs, preserves strict ordering, and avoids multiplication overflow. It does not create frames or alter playback.
 
-## Frame metadata requirements
+FrameDescriptor captures timestamp, coded/display geometry, crop and rotation, pixel format, bit depth, chroma subsampling, plane strides, colour description and optional HDR static metadata. Missing colour values remain unspecified rather than being guessed.
 
-A future frame descriptor must represent:
+FrameBufferLease documents the lifetime boundary for decoder-borrowed versus pipeline-owned resources. It is not connected to a decoder yet. A concrete implementation must define synchronization, fences and exactly-once resource ownership; release is required to be idempotent.
 
-- Presentation timestamp and explicit timebase.
-- Coded dimensions and display dimensions.
-- Pixel format, plane layout and strides.
-- Bit depth and chroma subsampling.
-- Colour primaries, transfer, matrix and range.
-- HDR static/dynamic metadata where available.
-- Rotation/orientation and crop information.
-- Buffer identity, ownership, release and synchronization/fence semantics.
+## Media3 integration investigation
 
-Metadata must outlive transient Media3 Format references safely. Decoder-owned pixel buffers must never be retained beyond their valid lifetime.
+The app currently uses Media3 1.6.1. Its release notes state that MediaCodecVideoRenderer can use a custom VideoFrameProcessor.Factory. This is a candidate for per-frame shader processing, but should not be confused with a complete frame-interpolation path.
+
+ExoPlayer's documented video-effects path is constrained to the default MediaCodecVideoRenderer, does not support effects that update frame timestamps, and does not support DRM-protected content. It can therefore support a future cadence-preserving effects mode, but cannot alone establish arbitrary intermediate-frame insertion. The project must prototype and compare a custom renderer/video-sink approach with a separately controlled decode/output path before selecting an architecture.
+
+References:
+- [Media3 1.6.1 release notes](https://github.com/androidx/media/blob/release/RELEASENOTES.md#161-2025-04-14)
+- [ExoPlayer video-effects API](https://developer.android.com/reference/androidx/media3/exoplayer/ExoPlayer)
+- [VideoFrameProcessor API](https://developer.android.com/reference/androidx/media3/common/VideoFrameProcessor)
+- [MediaCodecVideoRenderer API](https://developer.android.com/reference/androidx/media3/exoplayer/video/MediaCodecVideoRenderer)
 
 ## Queue and scheduling constraints
 
