@@ -2,7 +2,7 @@
 
 **An open-source Android video player with its own real-time frame interpolation engine.**
 
-OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. The initial reference device is the Poco Pad (Snapdragon 7s Gen 2 / Adreno 710), while baseline playback is intended to remain compatible with a broad range of Android devices.
+OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad is an optional test device, not a required target for Phase 1 completion.
 
 > **Status:** Early development · Phase 1: player foundation  
 > OpenFrame does not yet implement frame interpolation and is not a production-ready player.
@@ -21,11 +21,12 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 - [x] Android project scaffold and development documentation.
 - [x] Material 3 system light/dark theme baseline.
 - [x] Media3 playback dependencies.
-- [x] Local media selection and playback (implementation; device validation pending).
+- [x] Local media selection and playback (implementation; runtime validation recommended).
 - [x] Playback controls and seeking (Media3 controller).
 - [x] Audio/subtitle track selection.
-- [x] Basic playback diagnostics (state, video dimensions/frame rate, track counts).\n- [ ] Physical-device validation.
-- [x] GitHub Actions debug-build workflow (first run pending).
+- [x] Basic playback diagnostics (state, video dimensions/frame rate, track counts).
+- [x] GitHub Actions debug-build workflow.
+- [ ] Optional physical-device runtime smoke test.
 
 ### Later phases
 1. Interpolation foundation: decoded-frame boundary, timestamps, buffers and renderer integration.
@@ -34,7 +35,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 4. Neural interpolation: evaluate RIFE/NCNN Vulkan and other compatible models.
 5. Advanced playback: higher refresh rates, HDR-aware processing and experimental codec motion vectors.
 
-See [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md) and [Phase 1 device-validation checklist](docs/DEVICE_VALIDATION.md).
+See [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md) and [optional runtime-validation checklist](docs/DEVICE_VALIDATION.md).
 
 ## Technology
 
@@ -62,7 +63,7 @@ The debug APK is generated under app/build/outputs/apk/debug/.
 
 ## Device strategy
 
-The Poco Pad with Snapdragon 7s Gen 2 and Adreno 710 is our first reference device, not a minimum hardware requirement. API availability does not guarantee useful GPU performance; capabilities and sustained performance must be measured on-device.
+Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad with Snapdragon 7s Gen 2 and Adreno 710 can be used for additional testing, but is not a Phase 1 completion requirement. API availability does not guarantee useful GPU performance; capabilities and sustained performance must be measured on-device before making performance claims.
 
 ## Licensing and attribution
 
