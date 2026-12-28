@@ -1,5 +1,8 @@
 package org.openframe.player.interpolation
 
+import java.util.ArrayList
+import java.util.Collections
+
 /**
  * Immutable request for one adjacent source-frame pair.
  *
@@ -29,20 +32,24 @@ data class InterpolationRequest(
  * Successful backend output. The list contains only synthesized intermediate
  * frames; the original source frames remain available to the playback scheduler.
  *
- * Construction validates output cadence and timestamp placement. It cannot prove
- * pixel correctness; the backend remains responsible for actual image synthesis.
+ * Construction snapshots and protects the list so callers cannot mutate a
+ * validated output after its cadence and ownership contract has been checked.
+ * This validates metadata only; the backend remains responsible for pixel synthesis.
  */
-data class InterpolationOutput(
+class InterpolationOutput(
     val previousPresentationTimeUs: Long,
     val currentPresentationTimeUs: Long,
     val factor: Int,
-    val intermediateFrames: List<LeasedFrame>
+    intermediateFrames: List<LeasedFrame>
 ) {
+    val intermediateFrames: List<LeasedFrame> =
+        Collections.unmodifiableList(ArrayList(intermediateFrames))
+
     init {
         require(previousPresentationTimeUs >= 0L)
         require(currentPresentationTimeUs > previousPresentationTimeUs)
         require(factor in InterpolationRequest.MIN_FACTOR..InterpolationRequest.MAX_FACTOR)
-        require(intermediateFrames.size == factor - 1) {
+        require(this.intermediateFrames.size == factor - 1) {
             "Factor $factor requires ${factor - 1} intermediate frames"
         }
 
@@ -51,7 +58,7 @@ data class InterpolationOutput(
             currentPresentationTimeUs,
             factor
         )
-        val actualTimestampsUs = intermediateFrames.map { it.descriptor.presentationTimeUs }
+        val actualTimestampsUs = this.intermediateFrames.map { it.descriptor.presentationTimeUs }
         require(actualTimestampsUs == expectedTimestampsUs) {
             "Intermediate timestamps must exactly match the planned cadence: " +
                 "expected $expectedTimestampsUs, got $actualTimestampsUs"
