@@ -27,7 +27,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
 | Bounded decoded-frame queue | Completed | Fixed capacity, overflow policy, monotonic timestamps and lease ownership tests pass in run 52320134564 |
 | Shared reference-counted lease | Completed | Final resource callback occurs once after all retained tokens are released; run 52322201322 passed |
-| Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; run 52322201322 passed |
+| Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; close/reset release failures are exception-safe; run 52322201322 and 52325924461 passed |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
 | Media3 listener observation adapter | Implemented; CI passed | Reusable listener decorator records format/timing/lifecycle callbacks; run 52325146775 passed tests and APK build; not wired to production playback because Media3 1.6.1 lacks the attempted public factory injection seam |
 | Pass-through Media3 VideoSink prototype | Planned | Use public 1.6.1 VideoSink API; preserve original frames and validate lifecycle/readiness/scheduling before any processing |
