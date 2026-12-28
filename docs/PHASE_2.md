@@ -68,7 +68,7 @@ This is pair/lifetime infrastructure only. No decoder integration or pixel proce
 
 ## Media3 acquisition investigation
 
-A reusable `ObservingVideoFrameProcessorFactory` and listener adapter are implemented and unit-tested, but are not wired into production playback. Exact-tag inspection showed Media3 1.6.1 does not expose the renderer injection override used in the first attempt. That integration was removed after CI caught the mismatch. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the verified API boundary and next prototype.
+A reusable `ObservingVideoFrameProcessorFactory` and listener adapter are implemented and unit-tested. Unit tests, debug APK build and artifact upload passed in [run 52325146775](https://github.com/dhanzwh/OpenFrame/actions/runs/52325146775). They are not wired into production playback. Exact-tag inspection showed Media3 1.6.1 does not expose the renderer injection override used in the first attempt. That integration was removed after CI caught the mismatch. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the verified API boundary and next prototype.
 
 
 A dedicated decision record now compares the custom VideoFrameProcessor/video-sink route, a custom renderer/video sink, and a separately controlled decode/output pipeline. The public VideoFrameProcessor contract is surface/texture-oriented and does not provide a generic decoded CPU pixel-buffer callback. The custom factory route is therefore a GPU-processing investigation, not proof of raw frame access or arbitrary timestamp insertion. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the candidate paths, risks and proof-of-concept acceptance criteria.
