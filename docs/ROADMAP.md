@@ -30,7 +30,6 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Adjacent-frame pair assembly | Implemented; tests pending | A,B,C produces overlapping A-B/B-C pairs without premature release |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
 | Decoder/frame acquisition prototype | Planned | Validate actual callback data, ownership, synchronization and output scheduling |
-
 | Backend interface and bypass path | Planned | Capability checks and deterministic original-frame fallback |
 | Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
 
