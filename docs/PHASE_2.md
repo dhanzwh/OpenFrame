@@ -102,13 +102,17 @@ InterpolationBackend defines capability queries, asynchronous submission, cancel
 
 This is an interface contract only. There is no production backend, no GPU/neural implementation, and no pixel synthesis. Do not bind the contract to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
 
+## Implemented: bounded pipeline metrics
+
+FramePipelineMetrics records the current and peak queue depth, terminal backend outcomes (interpolated, bypassed, failed and cancelled), deadline misses, and aggregate processing latency (sample count, total, maximum and average). It is synchronized for calls from multiple pipeline threads and stores only fixed-size aggregates, never per-frame history. Durations must come from a monotonic clock. These are instrumentation primitives; they are not yet wired into a live decoder/backend because those components do not exist.
+
 ## Validation boundary
 
 - GitHub Actions run [52318736495](https://github.com/dhanzwh/OpenFrame/actions/runs/52318736495) passed the initial timestamp-planner tests, debug APK build and artifact upload.
 - Run [52319925100](https://github.com/dhanzwh/OpenFrame/actions/runs/52319925100) passed frame metadata tests, unit tests, debug APK build and artifact upload.
 - Run [52320134564](https://github.com/dhanzwh/OpenFrame/actions/runs/52320134564) passed bounded queue tests, unit tests, debug APK build and artifact upload.
 - Run [52322201322](https://github.com/dhanzwh/OpenFrame/actions/runs/52322201322) passed shared-lease and adjacent-pair unit tests, the debug APK build, and artifact upload.
-- Runs [52322554339](https://github.com/dhanzwh/OpenFrame/actions/runs/52322554339), [52322560405](https://github.com/dhanzwh/OpenFrame/actions/runs/52322560405), [52322591536](https://github.com/dhanzwh/OpenFrame/actions/runs/52322591536), [52322597445](https://github.com/dhanzwh/OpenFrame/actions/runs/52322597445) and [52322603605](https://github.com/dhanzwh/OpenFrame/actions/runs/52322603605) all completed successfully with unit tests and debug APK builds. These runs validate the initial asynchronous backend contract; the stricter exact-cadence checks are being added now. An initial pair-lifetime assertion was corrected; the final implementation preserves the shared middle frame until both pair consumers release it.
+- Runs [52322554339](https://github.com/dhanzwh/OpenFrame/actions/runs/52322554339), [52322560405](https://github.com/dhanzwh/OpenFrame/actions/runs/52322560405), [52322591536](https://github.com/dhanzwh/OpenFrame/actions/runs/52322591536), [52322597445](https://github.com/dhanzwh/OpenFrame/actions/runs/52322597445) and [52322603605](https://github.com/dhanzwh/OpenFrame/actions/runs/52322603605) all completed successfully with unit tests and debug APK builds. These runs validate the initial asynchronous backend contract; the stricter exact-cadence checks and bounded metrics collector are being added in subsequent commits. An initial pair-lifetime assertion was corrected; the final implementation preserves the shared middle frame until both pair consumers release it.
 
 These results validate compilation and pure Kotlin unit tests, not runtime decoder acquisition or actual interpolation.
 
