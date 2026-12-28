@@ -1,0 +1,135 @@
+package org.openframe.player.interpolation
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BoundedFrameQueueTest {
+    private class TestLease(
+        override val bufferId: Long,
+        override val ownership: FrameBufferOwnership = FrameBufferOwnership.PIPELINE_OWNED
+    ) : FrameBufferLease {
+        var releaseCount = 0
+            private set
+
+        override fun release() {
+            releaseCount += 1
+        }
+    }
+
+    private fun frame(timestampUs: Long, id: Long): Pair<LeasedFrame, TestLease> {
+        val lease = TestLease(id)
+        val descriptor = FrameDescriptor(
+            presentationTimeUs = timestampUs,
+            geometry = FrameGeometry(16, 16, 16, 16),
+            pixelLayout = FramePixelLayout(
+                FramePixelFormat.RGBA_8888,
+                8,
+                FrameChromaSubsampling.NOT_APPLICABLE,
+                listOf(FramePlane(0L, 64, 4))
+            )
+        )
+        return LeasedFrame(descriptor, lease) to lease
+    }
+
+    @Test
+    fun preservesFifoOrderAndTransfersLeaseOnPoll() {
+        val queue = BoundedFrameQueue(capacity = 2)
+        val (first, firstLease) = frame(10L, 1L)
+        val (second, secondLease) = frame(20L, 2L)
+
+        assertEquals(FrameQueueOfferResult.Accepted, queue.offer(first))
+        assertEquals(FrameQueueOfferResult.Accepted, queue.offer(second))
+        assertEquals(2, queue.size)
+        assertEquals(first, queue.poll())
+        assertEquals(second, queue.poll())
+        assertEquals(0, firstLease.releaseCount)
+        assertEquals(0, secondLease.releaseCount)
+    }
+
+    @Test
+    fun dropOldestReleasesEvictedLeaseAndKeepsFreshFrames() {
+        val queue = BoundedFrameQueue(2, FrameQueueOverflowPolicy.DROP_OLDEST)
+        val (first, firstLease) = frame(10L, 1L)
+        val (second, _) = frame(20L, 2L)
+        val (third, _) = frame(30L, 3L)
+
+        queue.offer(first)
+        queue.offer(second)
+        assertEquals(
+            FrameQueueOfferResult.AcceptedAfterDropping(10L),
+            queue.offer(third)
+        )
+
+        assertEquals(1, firstLease.releaseCount)
+        assertEquals(20L, queue.poll()?.descriptor?.presentationTimeUs)
+        assertEquals(30L, queue.poll()?.descriptor?.presentationTimeUs)
+    }
+
+    @Test
+    fun rejectNewestLeavesIncomingLeaseWithCaller() {
+        val queue = BoundedFrameQueue(1, FrameQueueOverflowPolicy.REJECT_NEWEST)
+        val (first, _) = frame(10L, 1L)
+        val (second, secondLease) = frame(20L, 2L)
+
+        queue.offer(first)
+        assertEquals(FrameQueueOfferResult.RejectedFull, queue.offer(second))
+        assertEquals(0, secondLease.releaseCount)
+        assertEquals(1, queue.size)
+    }
+
+    @Test
+    fun rejectsNonMonotonicTimestampsWithoutTakingLease() {
+        val queue = BoundedFrameQueue(2)
+        val (first, _) = frame(20L, 1L)
+        val (older, olderLease) = frame(10L, 2L)
+
+        queue.offer(first)
+        assertEquals(FrameQueueOfferResult.RejectedNonMonotonic, queue.offer(older))
+        assertEquals(0, olderLease.releaseCount)
+    }
+
+    @Test
+    fun clearReleasesQueuedLeasesAndCanResetTimestamp() {
+        val queue = BoundedFrameQueue(2)
+        val (first, firstLease) = frame(10L, 1L)
+        val (second, secondLease) = frame(20L, 2L)
+        queue.offer(first)
+        queue.offer(second)
+
+        queue.clear()
+        assertEquals(1, firstLease.releaseCount)
+        assertEquals(1, secondLease.releaseCount)
+        assertEquals(0, queue.size)
+
+        val (discontinuous, _) = frame(5L, 3L)
+        assertEquals(FrameQueueOfferResult.RejectedNonMonotonic, queue.offer(discontinuous))
+        queue.clear(resetTimestamp = true)
+        assertEquals(FrameQueueOfferResult.Accepted, queue.offer(discontinuous))
+    }
+
+    @Test
+    fun closeReleasesOwnedFramesAndRejectsFutureOffers() {
+        val queue = BoundedFrameQueue(2)
+        val (first, firstLease) = frame(10L, 1L)
+        val (afterClose, afterCloseLease) = frame(20L, 2L)
+        queue.offer(first)
+
+        queue.close()
+        queue.close()
+
+        assertTrue(queue.isClosed)
+        assertEquals(1, firstLease.releaseCount)
+        assertEquals(FrameQueueOfferResult.RejectedClosed, queue.offer(afterClose))
+        assertEquals(0, afterCloseLease.releaseCount)
+        assertNull(queue.poll())
+        assertFalse(queue.size > 0)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsZeroCapacity() {
+        BoundedFrameQueue(0)
+    }
+}
