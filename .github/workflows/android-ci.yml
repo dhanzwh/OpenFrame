@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   debug-build:
-    name: Build and verify debug APK
+    name: Test and build debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,6 +32,9 @@ jobs:
 
       - name: Verify Gradle installation
         run: gradle --version
+
+      - name: Run unit tests
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
 
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
