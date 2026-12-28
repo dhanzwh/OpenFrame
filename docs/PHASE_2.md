@@ -58,7 +58,7 @@ BoundedFrameQueue is a thread-safe FIFO with a fixed capacity and two overflow p
 
 Accepted offers transfer lease responsibility to the queue. Rejected offers remain caller-owned. poll() transfers the oldest frame and its lease back to the caller. Frames must have strictly increasing presentation timestamps. clear() releases queued leases; timestamp history is preserved unless resetTimestamp is explicitly requested for a seek/discontinuity. close() is idempotent, releases queued leases and rejects later offers.
 
-Queue clear/close cleanup now attempts every lease release even when an earlier callback throws. The first failure is rethrown and later failures are attached as suppressed exceptions. Queue state is detached/closed before callbacks execute, preventing a failed callback from leaving stale queued entries or reopening a closed queue. Dedicated regression tests cover these cases; CI validation is pending for the latest change.
+Queue clear/close cleanup now attempts every lease release even when an earlier callback throws. The first failure is rethrown and later failures are attached as suppressed exceptions. Queue state is detached/closed before callbacks execute, preventing a failed callback from leaving stale queued entries or reopening a closed queue. Dedicated regression tests cover these cases. The regression tests, full unit-test suite, debug APK build, and artifact upload passed in [run 52328391792](https://github.com/dhanzwh/OpenFrame/actions/runs/52328391792).
 
 ## Implemented: adjacent-frame pair assembly
 

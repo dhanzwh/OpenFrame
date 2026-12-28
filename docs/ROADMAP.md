@@ -25,7 +25,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Unit-test and CI integration | Completed | GitHub Actions run 52318736495 passed unit tests and debug APK build |
 | Frame metadata model | Completed | Timestamp, geometry, pixel layout, colour/HDR and rotation validation tests pass in run 52319925100 |
 | Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
-| Bounded decoded-frame queue | Implemented; latest regression CI pending | Fixed capacity, overflow policy, monotonic timestamps, ownership transfer, and cleanup that attempts every release despite callback failures |
+| Bounded decoded-frame queue | Completed | Fixed capacity, overflow policy, monotonic timestamps, ownership transfer, and exception-safe cleanup; unit tests, debug APK build and artifact upload passed in [run 52328391792](https://github.com/dhanzwh/OpenFrame/actions/runs/52328391792) |
 | Shared reference-counted lease | Completed | Final resource callback occurs once after all retained tokens are released; run 52322201322 passed |
 | Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; close/reset release failures are exception-safe; run 52322201322 and 52325924461 passed |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
