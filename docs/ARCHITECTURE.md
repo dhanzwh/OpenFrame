@@ -78,9 +78,11 @@ References:
 - Keep decode, GPU and inference work off the UI thread.
 - Measure queue depth, processing latency, deadline misses and dropped frames.
 
-## Backend constraints
+## Backend contract
 
-The eventual backend interface must expose capability checks, input/output format constraints, asynchronous processing, cancellation, resource release and deterministic bypass. Do not bind the contract to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
+InterpolationBackend defines capability queries, asynchronous submission, cancellation and shutdown. Its result types specify ownership on every path: accepted submissions transfer the pair to the backend and complete exactly once; rejected submissions leave ownership with the caller; success transfers generated-frame leases to the callback; bypass/failure/cancellation returns the original pair for fallback. InterpolationOutput validates the requested frame count and strictly increasing timestamps inside the source interval.
+
+This is only a contract. No production backend, pixel synthesis or GPU/neural implementation exists yet. Do not bind it to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
 
 ## Device strategy
 
