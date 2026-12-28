@@ -25,7 +25,9 @@ The standard Media3 renderer remains authoritative.
        v
     BoundedFrameQueue
        |
-       | adjacent-frame pairing (not implemented)
+       v
+    AdjacentFramePairAssembler
+       |
        v
     Interpolation backend contract (not implemented)
        |-- bypass / original-frame path
@@ -43,13 +45,13 @@ FrameTimingPlanner is a pure Kotlin utility that calculates intermediate present
 
 FrameDescriptor captures timestamp, coded/display geometry, crop and rotation, pixel format, bit depth, chroma subsampling, plane strides, colour description and optional HDR static metadata. Missing colour values remain unspecified rather than being guessed.
 
-FrameBufferLease documents the lifetime boundary for decoder-borrowed versus pipeline-owned resources. It is not connected to a decoder yet. A concrete implementation must define synchronization, fences and exactly-once resource ownership; release is required to be idempotent.
+FrameBufferLease documents the lifetime boundary for decoder-borrowed versus pipeline-owned resources. SharedFrameBufferLease implements reference-counted tokens for pipeline-managed resources and invokes the resource release callback once, after the final token is released. A real decoder integration must implement its actual ownership and synchronization semantics; this utility does not itself acquire decoder buffers.
 
-## Bounded queue
+## Bounded queue and pair assembly
 
 BoundedFrameQueue is a thread-safe, fixed-capacity FIFO. DROP_OLDEST releases the evicted lease to keep fresh frames; REJECT_NEWEST leaves the incoming lease with the caller. Successful offer transfers lease responsibility to the queue, poll transfers it back, and clear/close release any queued leases. Presentation timestamps must be strictly increasing. A seek or stream discontinuity requires an explicit timestamp reset.
 
-The queue does not yet assemble adjacent frame pairs. Pair assembly must define how the shared middle frame remains valid across consecutive pairs without releasing or retaining decoder-owned buffers beyond their lifetime.
+AdjacentFramePairAssembler turns A, B, C into overlapping pairs (A,B) and (B,C). It retains one assembler-owned token for the newest frame and gives each pair independent retained tokens. Pair close releases those tokens; assembler reset/close releases its held source frame. The assembler is single-thread confined and rejects non-retainable leases rather than risking premature release. It does not yet acquire frames from Media3.
 
 ## Media3 integration investigation
 
