@@ -120,8 +120,18 @@ class AdjacentFramePairAssemblerTest {
         ) {
             currentReleased++
         }
-        val previousDescriptor = frame(10L, 10L).first.descriptor
-        val currentDescriptor = frame(20L, 20L).first.descriptor
+        fun descriptor(timestampUs: Long) = FrameDescriptor(
+            presentationTimeUs = timestampUs,
+            geometry = FrameGeometry(32, 32, 32, 32),
+            pixelLayout = FramePixelLayout(
+                FramePixelFormat.RGBA_8888,
+                8,
+                FrameChromaSubsampling.NOT_APPLICABLE,
+                listOf(FramePlane(0L, 128, 4))
+            )
+        )
+        val previousDescriptor = descriptor(10L)
+        val currentDescriptor = descriptor(20L)
         val pair = FramePair(
             previousDescriptor,
             currentDescriptor,
