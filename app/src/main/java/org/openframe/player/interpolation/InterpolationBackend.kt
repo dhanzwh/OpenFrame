@@ -46,13 +46,15 @@ data class InterpolationOutput(
             "Factor $factor requires ${factor - 1} intermediate frames"
         }
 
-        var lastTimestampUs = previousPresentationTimeUs
-        intermediateFrames.forEach { frame ->
-            val timestampUs = frame.descriptor.presentationTimeUs
-            require(timestampUs > lastTimestampUs && timestampUs < currentPresentationTimeUs) {
-                "Intermediate timestamps must be strictly ordered inside the source interval"
-            }
-            lastTimestampUs = timestampUs
+        val expectedTimestampsUs = FrameTimingPlanner.intermediateTimestampsUs(
+            previousPresentationTimeUs,
+            currentPresentationTimeUs,
+            factor
+        )
+        val actualTimestampsUs = intermediateFrames.map { it.descriptor.presentationTimeUs }
+        require(actualTimestampsUs == expectedTimestampsUs) {
+            "Intermediate timestamps must exactly match the planned cadence: " +
+                "expected $expectedTimestampsUs, got $actualTimestampsUs"
         }
     }
 }
