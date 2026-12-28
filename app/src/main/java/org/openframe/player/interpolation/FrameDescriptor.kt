@@ -82,22 +82,60 @@ enum class FrameChromaSubsampling {
 /**
  * Describes storage layout, not the storage itself. Plane offsets are relative to
  * the beginning of the associated buffer; strides are measured in bytes.
+ *
+ * The plane collection is defensively copied and exposed as unmodifiable so that
+ * validation cannot be invalidated by a caller mutating its original list.
  */
-data class FramePixelLayout(
+class FramePixelLayout(
     val format: FramePixelFormat,
     val bitDepth: Int,
     val chromaSubsampling: FrameChromaSubsampling,
-    val planes: List<FramePlane>
+    planes: List<FramePlane>
 ) {
+    val planes: List<FramePlane> =
+        java.util.Collections.unmodifiableList(java.util.ArrayList(planes))
+
     init {
         require(bitDepth in setOf(8, 10, 12, 16)) { "Unsupported bit depth: $bitDepth" }
-        require(planes.isNotEmpty()) { "At least one plane is required" }
+        require(this.planes.isNotEmpty()) { "At least one plane is required" }
         format.expectedPlaneCount?.let { expected ->
-            require(planes.size == expected) {
-                "$format requires $expected planes, got ${planes.size}"
+            require(this.planes.size == expected) {
+                "$format requires $expected planes, got ${this.planes.size}"
             }
         }
     }
+
+    // Preserve the data-class value API while keeping the collection immutable.
+    operator fun component1(): FramePixelFormat = format
+    operator fun component2(): Int = bitDepth
+    operator fun component3(): FrameChromaSubsampling = chromaSubsampling
+    operator fun component4(): List<FramePlane> = planes
+
+    fun copy(
+        format: FramePixelFormat = this.format,
+        bitDepth: Int = this.bitDepth,
+        chromaSubsampling: FrameChromaSubsampling = this.chromaSubsampling,
+        planes: List<FramePlane> = this.planes
+    ): FramePixelLayout = FramePixelLayout(format, bitDepth, chromaSubsampling, planes)
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is FramePixelLayout &&
+            format == other.format &&
+            bitDepth == other.bitDepth &&
+            chromaSubsampling == other.chromaSubsampling &&
+            planes == other.planes)
+
+    override fun hashCode(): Int {
+        var result = format.hashCode()
+        result = 31 * result + bitDepth
+        result = 31 * result + chromaSubsampling.hashCode()
+        result = 31 * result + planes.hashCode()
+        return result
+    }
+
+    override fun toString(): String =
+        "FramePixelLayout(format=$format, bitDepth=$bitDepth, " +
+            "chromaSubsampling=$chromaSubsampling, planes=$planes)"
 }
 
 data class FramePlane(

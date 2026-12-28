@@ -1,6 +1,7 @@
 package org.openframe.player.interpolation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -28,6 +29,40 @@ class FrameDescriptorTest {
         assertEquals(33_333L, descriptor.presentationTimeUs)
         assertEquals(1920, descriptor.geometry.displayWidth)
         assertNull(descriptor.colorInfo.hdrStaticMetadata)
+    }
+
+    @Test
+    fun snapshotsPlaneListAndPreventsMutationAfterValidation() {
+        val sourcePlanes = mutableListOf(
+            FramePlane(0L, 1920, 1),
+            FramePlane(2_073_600L, 960, 1),
+            FramePlane(2_592_000L, 960, 1)
+        )
+        val layout = FramePixelLayout(
+            FramePixelFormat.YUV_420_888,
+            8,
+            FrameChromaSubsampling.CS_420,
+            sourcePlanes
+        )
+
+        sourcePlanes.clear()
+
+        assertEquals(3, layout.planes.size)
+        assertThrows(UnsupportedOperationException::class.java) {
+            (layout.planes as MutableList<FramePlane>).clear()
+        }
+    }
+
+    @Test
+    fun preservesValueSemanticsAndDefensiveCopyWhenCopied() {
+        val original = validLayout()
+        val equivalent = original.copy()
+        val changed = original.copy(bitDepth = 10)
+
+        assertEquals(original, equivalent)
+        assertEquals(original.hashCode(), equivalent.hashCode())
+        assertEquals(original.planes, equivalent.component4())
+        assertEquals(10, changed.bitDepth)
     }
 
     @Test(expected = IllegalArgumentException::class)
