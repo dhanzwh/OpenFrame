@@ -68,6 +68,10 @@ This is pair/lifetime infrastructure only. No decoder integration or pixel proce
 
 ## Media3 acquisition investigation
 
+A dedicated decision record now compares the custom VideoFrameProcessor/video-sink route, a custom renderer/video sink, and a separately controlled decode/output pipeline. The public VideoFrameProcessor contract is surface/texture-oriented and does not provide a generic decoded CPU pixel-buffer callback. The custom factory route is therefore a GPU-processing investigation, not proof of raw frame access or arbitrary timestamp insertion. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the candidate paths, risks and proof-of-concept acceptance criteria.
+
+
+
 The project currently pins Media3 1.6.1.
 
 There are two distinct integration problems:
@@ -101,14 +105,14 @@ The eventual backend interface must expose capability checks, input/output forma
 - GitHub Actions run [52318736495](https://github.com/dhanzwh/OpenFrame/actions/runs/52318736495) passed the initial timestamp-planner tests, debug APK build and artifact upload.
 - Run [52319925100](https://github.com/dhanzwh/OpenFrame/actions/runs/52319925100) passed frame metadata tests, unit tests, debug APK build and artifact upload.
 - Run [52320134564](https://github.com/dhanzwh/OpenFrame/actions/runs/52320134564) passed bounded queue tests, unit tests, debug APK build and artifact upload.
-- Pair assembler and shared-lease tests are awaiting CI validation.
+- Pair assembler and shared-lease tests are awaiting CI validation. An initial pair-lifetime assertion failed because the test expected a resource to be released while an emitted pair still held a retained token. The expectation was corrected; the follow-up CI run is pending.
 
 These results validate compilation and pure Kotlin unit tests, not runtime decoder acquisition or actual interpolation.
 
 ## Next milestones
 
 1. Validate pair assembler/shared-lease tests in CI.
-2. Prototype the Media3 custom VideoFrameProcessor path and determine what data it exposes.
+2. Build a disposable Media3 1.6.1 custom VideoFrameProcessor/video-sink prototype and inspect surface/texture callbacks and lifecycle.
 3. Compare custom renderer/video-sink and controlled decoder/output strategies for actual intermediate-frame insertion.
 4. Specify asynchronous backend and deterministic bypass contracts.
 5. Add timing/queue instrumentation and runtime validation.
