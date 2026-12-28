@@ -1,7 +1,7 @@
 package org.openframe.player.interpolation
 
 /**
- * Immutable description of one decoded video frame.
+ * Platform-neutral description of one decoded video frame.
  *
  * This is metadata only: it deliberately contains no Android, MediaCodec, Surface,
  * Bitmap, or pixel-buffer object. A descriptor must be built from metadata that the
