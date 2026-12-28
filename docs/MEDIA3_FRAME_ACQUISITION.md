@@ -24,6 +24,8 @@ The stock `DefaultVideoSink` is package-private. In 1.6.1 it uses internal `Vide
 
 The builder setter is public, but that does not make the internal default sink or its scheduling primitives public. Keep this distinction explicit in the prototype design.
 
+A closer read of the exact 1.6.1 `DefaultVideoSink` implementation confirms the missing work is not just bookkeeping: it queues `VideoFrameHandler` instances in presentation order, feeds adjusted timestamps into `VideoFrameRenderControl`, and delegates release timing/readiness to `VideoFrameReleaseControl`. The frame-render callback removes the matching handler and calls `render(renderTimeNs)` or `skip()`. The sink also drives first-frame/video-size notifications and frame metadata callbacks. Both render-control classes are package-private. This makes a direct-surface pass-through sink theoretically possible, but a correct replacement still needs equivalent timestamp mapping, playback-speed handling, wakeups/readiness, stream transitions, and ordered handler retirement. A hand-written `handler.render(System.nanoTime())` shortcut would bypass those guarantees and is not an acceptable prototype.
+
 ## What VideoFrameProcessor actually exposes
 
 The public `VideoFrameProcessor` API is surface/texture-oriented:
