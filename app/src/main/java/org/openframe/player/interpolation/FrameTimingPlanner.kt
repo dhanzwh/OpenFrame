@@ -20,8 +20,11 @@ object FrameTimingPlanner {
         }
         val intervalUs = currentPresentationTimeUs - previousPresentationTimeUs
         if (intervalUs < interpolationFactor.toLong()) return emptyList()
+        val divisor = interpolationFactor.toLong()
+        val wholePart = intervalUs / divisor
+        val remainder = intervalUs % divisor
         return (1 until interpolationFactor).map { step ->
-            previousPresentationTimeUs + (intervalUs * step) / interpolationFactor
+            previousPresentationTimeUs + wholePart * step + (remainder * step) / divisor
         }
     }
 
