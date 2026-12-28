@@ -17,6 +17,10 @@ class FrameTimingPlannerTest {
         assertTrue(FrameTimingPlanner.intermediateTimestampsUs(100L, 101L, 2).isEmpty())
     }
 
+    @Test fun handlesLargeTimestampIntervalsWithoutMultiplicationOverflow() {
+        assertEquals(listOf(4_611_686_018_427_387_903L), FrameTimingPlanner.intermediateTimestampsUs(0L, Long.MAX_VALUE, 2))
+    }
+
     @Test(expected = IllegalArgumentException::class) fun rejectsNonIncreasingTimes() {
         FrameTimingPlanner.intermediateTimestampsUs(100L, 100L, 2)
     }
