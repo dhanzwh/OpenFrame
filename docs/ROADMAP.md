@@ -30,7 +30,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; run 52322201322 passed |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
 | Decoder/frame acquisition prototype | Planned | Validate actual callback data, ownership, synchronization and output scheduling |
-| Asynchronous backend contract | Implemented; tests pending | Capability checks, async completion, cancellation and explicit ownership/bypass semantics |
+| Asynchronous backend contract | Implemented; CI passed | Capability checks, async completion, cancellation, explicit ownership/bypass semantics and exact planned output cadence |
 | Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
 
 Detailed acquisition trade-offs and prototype acceptance criteria: [Media3 frame acquisition investigation](MEDIA3_FRAME_ACQUISITION.md).
