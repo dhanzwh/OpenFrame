@@ -25,8 +25,9 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Unit-test and CI integration | Completed | GitHub Actions run 52318736495 passed unit tests and debug APK build |
 | Frame metadata model | Completed | Timestamp, geometry, pixel layout, colour/HDR and rotation validation tests pass in run 52319925100 |
 | Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
-| Bounded decoded-frame queue | Implemented; tests pending | Fixed capacity, overflow policy, monotonic timestamps and lease ownership tests pass |
-| Adjacent-frame pair assembly | Planned | Pair lifetime handles overlapping source frames without premature release |
+| Bounded decoded-frame queue | Completed | Fixed capacity, overflow policy, monotonic timestamps and lease ownership tests pass in run 52320134564 |
+| Shared reference-counted lease | Implemented; tests pending | Final resource callback occurs once after all retained tokens are released |
+| Adjacent-frame pair assembly | Implemented; tests pending | A,B,C produces overlapping A-B/B-C pairs without premature release |
 | Decoder/frame acquisition investigation | In progress | Compare custom VideoFrameProcessor, custom renderer/video sink and controlled decoder paths |
 | Backend interface and bypass path | Planned | Capability checks and deterministic original-frame fallback |
 | Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
