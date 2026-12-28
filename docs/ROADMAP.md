@@ -23,9 +23,10 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Pipeline architecture and constraints | Completed | Data flow, bypass requirements, metadata and ownership risks documented |
 | Presentation timestamp planner | Completed | Factors 2–8, monotonic timestamps, invalid-input and overflow tests pass |
 | Unit-test and CI integration | Completed | GitHub Actions run 52318736495 passed unit tests and debug APK build |
-| Frame metadata model | Implemented; tests pending | Timestamp, geometry, pixel layout, colour/HDR and rotation metadata with validation |
+| Frame metadata model | Completed | Timestamp, geometry, pixel layout, colour/HDR and rotation validation tests pass in run 52319925100 |
 | Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
-| Bounded frame-pair queue | Planned | Bounded memory, documented backpressure and drop policy |
+| Bounded decoded-frame queue | Implemented; tests pending | Fixed capacity, overflow policy, monotonic timestamps and lease ownership tests pass |
+| Adjacent-frame pair assembly | Planned | Pair lifetime handles overlapping source frames without premature release |
 | Decoder/frame acquisition investigation | In progress | Compare custom VideoFrameProcessor, custom renderer/video sink and controlled decoder paths |
 | Backend interface and bypass path | Planned | Capability checks and deterministic original-frame fallback |
 | Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
