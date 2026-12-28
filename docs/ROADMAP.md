@@ -21,12 +21,12 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Task | Status | Acceptance criteria |
 |---|---|---|
 | Pipeline architecture and constraints | Completed | Data flow, bypass requirements, metadata and ownership risks documented |
-| Presentation timestamp planner | Implemented; tests pending | Produces monotonic intermediate timestamps for factors 2–8 and handles invalid inputs |
-| Unit-test and CI integration | In progress | Unit tests run before APK build in GitHub Actions |
-| Frame metadata model | Planned | Explicit timestamps, geometry, pixel layout, colour/HDR and rotation metadata |
-| Buffer ownership contract | Planned | Lifetime, release and synchronization semantics are explicit |
+| Presentation timestamp planner | Completed | Factors 2–8, monotonic timestamps, invalid-input and overflow tests pass |
+| Unit-test and CI integration | Completed | GitHub Actions run 52318736495 passed unit tests and debug APK build |
+| Frame metadata model | Implemented; tests pending | Timestamp, geometry, pixel layout, colour/HDR and rotation metadata with validation |
+| Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
 | Bounded frame-pair queue | Planned | Bounded memory, documented backpressure and drop policy |
-| Decoder/frame acquisition investigation | Planned | Supported Media3 integration options and constraints documented |
+| Decoder/frame acquisition investigation | In progress | Compare custom VideoFrameProcessor, custom renderer/video sink and controlled decoder paths |
 | Backend interface and bypass path | Planned | Capability checks and deterministic original-frame fallback |
 | Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
 
@@ -60,4 +60,4 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 - No unbounded frame queues or decoder-buffer lifetime violations.
 - Keep all heavy work off the UI thread.
 - Unsupported formats and backend failures must bypass to ordinary playback.
-- Android 16 Pixel/AOSP is the primary compatibility reference; device-specific validation is useful but not a gate for Phase 1.
+- Android 16 Pixel/AOSP is the primary compatibility reference; device-specific validation is optional.
