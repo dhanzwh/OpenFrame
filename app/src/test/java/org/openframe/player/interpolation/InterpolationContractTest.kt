@@ -1,0 +1,86 @@
+package org.openframe.player.interpolation
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class InterpolationContractTest {
+    private fun outputFrame(timestampUs: Long, id: Long): LeasedFrame {
+        val lease = SharedFrameBufferLease.create(
+            bufferId = id,
+            ownership = FrameBufferOwnership.PIPELINE_OWNED
+        ) {}
+        val descriptor = FrameDescriptor(
+            presentationTimeUs = timestampUs,
+            geometry = FrameGeometry(16, 16, 16, 16),
+            pixelLayout = FramePixelLayout(
+                FramePixelFormat.RGBA_8888,
+                8,
+                FrameChromaSubsampling.NOT_APPLICABLE,
+                listOf(FramePlane(0L, 64, 4))
+            )
+        )
+        return LeasedFrame(descriptor, lease)
+    }
+
+    @Test
+    fun acceptsExactlyFactorMinusOneIntermediateFrames() {
+        val output = InterpolationOutput(
+            previousPresentationTimeUs = 0L,
+            currentPresentationTimeUs = 40_000L,
+            factor = 3,
+            intermediateFrames = listOf(
+                outputFrame(13_333L, 1L),
+                outputFrame(26_666L, 2L)
+            )
+        )
+
+        assertEquals(2, output.intermediateFrames.size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsIncorrectIntermediateFrameCount() {
+        InterpolationOutput(
+            0L,
+            40_000L,
+            3,
+            listOf(outputFrame(20_000L, 1L))
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsIntermediateTimestampOutsideSourceInterval() {
+        InterpolationOutput(
+            0L,
+            40_000L,
+            2,
+            listOf(outputFrame(40_000L, 1L))
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonMonotonicIntermediateTimestamps() {
+        InterpolationOutput(
+            0L,
+            40_000L,
+            3,
+            listOf(
+                outputFrame(25_000L, 1L),
+                outputFrame(20_000L, 2L)
+            )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnsupportedFactor() {
+        InterpolationRequest(9)
+    }
+
+    @Test
+    fun representsSupportedAndUnsupportedCapabilitiesExplicitly() {
+        assertEquals(true, BackendCapability.SUPPORTED.supported)
+        assertEquals(
+            BackendBypassReason.UNSUPPORTED_PIXEL_FORMAT,
+            BackendCapability.unsupported(BackendBypassReason.UNSUPPORTED_PIXEL_FORMAT).reason
+        )
+    }
+}
