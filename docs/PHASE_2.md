@@ -96,9 +96,11 @@ References:
 - No blocking decode, GPU, or inference work on the UI thread.
 - Measure queue depth, processing latency, deadline misses and dropped frames.
 
-## Backend contract: not implemented yet
+## Implemented: asynchronous backend contract
 
-The eventual backend interface must expose capability checks, input/output format constraints, asynchronous processing, cancellation, resource release, and a deterministic bypass path. Do not bind the contract to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
+InterpolationBackend defines capability queries, asynchronous submission, cancellation and shutdown. InterpolationRequest constrains supported factors and carries an optional monotonic-clock deadline. InterpolationOutput validates that exactly factor-minus-one generated frames have strictly increasing timestamps inside the source pair interval. BackendCompletion makes ownership explicit: successful output transfers generated-frame leases to the callback; bypass/failure/cancellation returns the original pair to the callback for safe fallback. A rejected submission leaves the pair with the caller. Accepted submissions must complete exactly once.
+
+This is an interface contract only. There is no production backend, no GPU/neural implementation, and no pixel synthesis. Do not bind the contract to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
 
 ## Validation boundary
 
