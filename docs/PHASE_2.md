@@ -98,7 +98,7 @@ References:
 
 ## Implemented: asynchronous backend contract
 
-InterpolationBackend defines capability queries, asynchronous submission, cancellation and shutdown. InterpolationRequest constrains supported factors and carries an optional monotonic-clock deadline. InterpolationOutput validates that exactly factor-minus-one generated frames have strictly increasing timestamps inside the source pair interval. BackendCompletion makes ownership explicit: successful output transfers generated-frame leases to the callback; bypass/failure/cancellation returns the original pair to the callback for safe fallback. A rejected submission leaves the pair with the caller. Accepted submissions must complete exactly once.
+InterpolationBackend defines capability queries, asynchronous submission, cancellation and shutdown. InterpolationRequest constrains supported factors and carries an optional monotonic-clock deadline. InterpolationOutput validates that exactly factor-minus-one generated frames use the exact integer-microsecond cadence produced by FrameTimingPlanner. Merely monotonic timestamps are not sufficient: a backend must return the planned presentation times, and intervals too short to represent the requested factor are rejected. BackendCompletion makes ownership explicit: successful output transfers generated-frame leases to the callback; bypass/failure/cancellation returns the original pair to the callback for safe fallback. A rejected submission leaves the pair with the caller. Accepted submissions must complete exactly once.
 
 This is an interface contract only. There is no production backend, no GPU/neural implementation, and no pixel synthesis. Do not bind the contract to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
 
@@ -107,7 +107,8 @@ This is an interface contract only. There is no production backend, no GPU/neura
 - GitHub Actions run [52318736495](https://github.com/dhanzwh/OpenFrame/actions/runs/52318736495) passed the initial timestamp-planner tests, debug APK build and artifact upload.
 - Run [52319925100](https://github.com/dhanzwh/OpenFrame/actions/runs/52319925100) passed frame metadata tests, unit tests, debug APK build and artifact upload.
 - Run [52320134564](https://github.com/dhanzwh/OpenFrame/actions/runs/52320134564) passed bounded queue tests, unit tests, debug APK build and artifact upload.
-- Run [52322201322](https://github.com/dhanzwh/OpenFrame/actions/runs/52322201322) passed shared-lease and adjacent-pair unit tests, the debug APK build, and artifact upload. An initial pair-lifetime assertion was corrected; the final implementation preserves the shared middle frame until both pair consumers release it.
+- Run [52322201322](https://github.com/dhanzwh/OpenFrame/actions/runs/52322201322) passed shared-lease and adjacent-pair unit tests, the debug APK build, and artifact upload.
+- Runs [52322554339](https://github.com/dhanzwh/OpenFrame/actions/runs/52322554339), [52322560405](https://github.com/dhanzwh/OpenFrame/actions/runs/52322560405), [52322591536](https://github.com/dhanzwh/OpenFrame/actions/runs/52322591536), [52322597445](https://github.com/dhanzwh/OpenFrame/actions/runs/52322597445) and [52322603605](https://github.com/dhanzwh/OpenFrame/actions/runs/52322603605) all completed successfully with unit tests and debug APK builds. These runs validate the initial asynchronous backend contract; the stricter exact-cadence checks are being added now. An initial pair-lifetime assertion was corrected; the final implementation preserves the shared middle frame until both pair consumers release it.
 
 These results validate compilation and pure Kotlin unit tests, not runtime decoder acquisition or actual interpolation.
 
