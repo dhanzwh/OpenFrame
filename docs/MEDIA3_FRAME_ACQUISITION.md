@@ -31,7 +31,7 @@ The listener does not expose decoded pixel planes or a generic CPU-readable fram
 
 `ObservingVideoFrameProcessorFactory` decorates any supplied `VideoFrameProcessor.Factory` and wraps its listener. It forwards every callback to the original listener and emits immutable diagnostic events for stream metadata, output cadence, errors and end-of-stream. Observer exceptions are contained so diagnostics cannot break the Media3 callback path.
 
-This adapter is deliberately **not wired into production playback**. It is a reusable test/prototype component for a future supported sink integration. The temporary renderer injection experiment was removed after exact-tag compilation showed that its override was unavailable in Media3 1.6.1. The standard `ExoPlayer.Builder(context)` and default renderer are restored. The unused `media3-effect` dependency was also removed.
+The adapter's unit tests, debug APK build and artifact upload passed in [run 52325146775](https://github.com/dhanzwh/OpenFrame/actions/runs/52325146775). This adapter is deliberately **not wired into production playback**. It is a reusable test/prototype component for a future supported sink integration. The temporary renderer injection experiment was removed after exact-tag compilation showed that its override was unavailable in Media3 1.6.1. The standard `ExoPlayer.Builder(context)` and default renderer are restored. The unused `media3-effect` dependency was also removed.
 
 ## Candidate integration paths
 
