@@ -68,7 +68,7 @@ This is pair/lifetime infrastructure only. No decoder integration or pixel proce
 
 ## Media3 acquisition investigation
 
-The first source-level prototype is now implemented. OpenFrame injects an observing `VideoFrameProcessor.Factory` through a custom MediaCodec renderer subclass and records stream metadata, output cadence, processing errors and lifecycle callbacks. It does not expose pixels or synthesize frames. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the exact API boundary and restrictions.
+A reusable `ObservingVideoFrameProcessorFactory` and listener adapter are implemented and unit-tested, but are not wired into production playback. Exact-tag inspection showed Media3 1.6.1 does not expose the renderer injection override used in the first attempt. That integration was removed after CI caught the mismatch. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the verified API boundary and next prototype.
 
 
 A dedicated decision record now compares the custom VideoFrameProcessor/video-sink route, a custom renderer/video sink, and a separately controlled decode/output pipeline. The public VideoFrameProcessor contract is surface/texture-oriented and does not provide a generic decoded CPU pixel-buffer callback. The custom factory route is therefore a GPU-processing investigation, not proof of raw frame access or arbitrary timestamp insertion. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the candidate paths, risks and proof-of-concept acceptance criteria.
@@ -82,7 +82,7 @@ There are two distinct integration problems:
 1. **Per-frame processing:** Media3's ExoPlayer video-effects path uses the default MediaCodecVideoRenderer and a VideoFrameProcessor pipeline. It is a plausible route for shader-based effects that preserve the existing frame cadence.
 2. **Frame insertion:** interpolation must produce additional output presentation times and coordinate them with playback. ExoPlayer's documented video-effects path does not support effects that update frame timestamps, and it is limited to the default renderer and non-DRM playback. Therefore it is not, by itself, a complete frame-interpolation solution.
 
-Media3 1.6.1 release notes allow MediaCodecVideoRenderer to use a custom VideoFrameProcessor.Factory. That is worth prototyping for processing, but it does not by itself prove access to reusable decoded pixel buffers or permit inserting output frames. A custom renderer/video-sink strategy or a separately controlled decode/output pipeline may still be required. Compare these options against decoder-buffer lifetime, surface/texture synchronization, audio sync, DRM, codec fallback and maintenance cost before selecting one.
+Media3 1.6.1 exposes `MediaCodecVideoRenderer.Builder.setVideoSink(VideoSink)`, but the associated `VideoSinkProvider` is package-private and `PlaybackVideoGraphWrapper` is library-group restricted. The app therefore cannot safely copy a newer-version custom factory injection example into 1.6.1. The next viable prototype is a pass-through custom `VideoSink` using the public interface, or a separately evaluated Media3 upgrade.
 
 References:
 - [Media3 1.6.1 release notes](https://github.com/androidx/media/blob/release/RELEASENOTES.md#161-2025-04-14)
@@ -121,7 +121,7 @@ These results validate compilation and pure Kotlin unit tests, not runtime decod
 
 ## Next milestones
 
-1. Build a disposable Media3 1.6.1 custom VideoFrameProcessor/video-sink prototype and inspect surface/texture callbacks and lifecycle.
-2. Compare custom renderer/video-sink and controlled decoder/output strategies for actual intermediate-frame insertion.
-3. Specify asynchronous backend and deterministic bypass contracts.
-4. Add timing/queue instrumentation and runtime validation.
+1. Build a pass-through Media3 1.6.1 `VideoSink` prototype using only public APIs.
+2. Validate renderer lifecycle, readiness, flush, output-surface changes and presentation scheduling.
+3. Evaluate whether a supported VideoFrameProcessor factory can be integrated without restricted APIs.
+4. Compare custom sink, Media3 upgrade and controlled decoder/output strategies for actual intermediate-frame insertion.
