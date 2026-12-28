@@ -21,11 +21,11 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 - [x] Android project scaffold and development documentation.
 - [x] Material 3 system light/dark theme baseline.
 - [x] Media3 playback dependencies.
-- [ ] Local media selection and playback.
-- [ ] Playback controls and seeking.
-- [ ] Audio/subtitle track selection.
-- [ ] Playback diagnostics and device validation.
-- [ ] Automated Android build checks.
+- [x] Local media selection and playback (implementation; device validation pending).
+- [x] Playback controls and seeking (Media3 controller).
+- [x] Audio/subtitle track selection.
+- [x] Basic playback diagnostics (state, video dimensions/frame rate, track counts).\n- [ ] Physical-device validation.
+- [x] GitHub Actions debug-build workflow (first run pending).
 
 ### Later phases
 1. Interpolation foundation: decoded-frame boundary, timestamps, buffers and renderer integration.
@@ -54,7 +54,7 @@ The initial dependency set is intentionally small. Native and AI dependencies wi
 
 Requirements: Android Studio, JDK 17, Android SDK Platform 35 and Gradle 8.11.1.
 
-Open the repository in Android Studio and sync the Gradle project. If Gradle 8.11.1 is installed locally, run:
+Open the repository in Android Studio and sync the Gradle project. The GitHub Actions workflow uses Gradle 8.11.1. If that version is installed locally, run:
 
     gradle :app:assembleDebug
 
