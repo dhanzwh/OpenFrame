@@ -28,9 +28,13 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Bounded decoded-frame queue | Completed | Fixed capacity, overflow policy, monotonic timestamps and lease ownership tests pass in run 52320134564 |
 | Shared reference-counted lease | Implemented; tests pending | Final resource callback occurs once after all retained tokens are released |
 | Adjacent-frame pair assembly | Implemented; tests pending | A,B,C produces overlapping A-B/B-C pairs without premature release |
-| Decoder/frame acquisition investigation | In progress | Compare custom VideoFrameProcessor, custom renderer/video sink and controlled decoder paths |
+| Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
+| Decoder/frame acquisition prototype | Planned | Validate actual callback data, ownership, synchronization and output scheduling |
+
 | Backend interface and bypass path | Planned | Capability checks and deterministic original-frame fallback |
 | Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
+
+Detailed acquisition trade-offs and prototype acceptance criteria: [Media3 frame acquisition investigation](MEDIA3_FRAME_ACQUISITION.md).
 
 ## Phase 3 — Classical GPU interpolation
 
