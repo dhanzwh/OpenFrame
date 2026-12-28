@@ -49,7 +49,6 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
-import org.openframe.player.playback.OpenFrameRenderersFactory
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,10 +68,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.media3.common.util.UnstableApi::class
-)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun OpenFramePlayer() {
     val context = LocalContext.current
@@ -85,9 +81,7 @@ private fun OpenFramePlayer() {
     var subtitleTrackCount by remember { mutableStateOf(0) }
     var resumeAfterForeground by remember { mutableStateOf(false) }
 
-    val player = remember(context) {
-        ExoPlayer.Builder(context, OpenFrameRenderersFactory(context)).build()
-    }
+    val player = remember(context) { ExoPlayer.Builder(context).build() }
     val openVideo = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
