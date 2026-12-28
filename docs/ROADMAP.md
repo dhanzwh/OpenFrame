@@ -31,7 +31,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
 | Decoder/frame acquisition prototype | Planned | Validate actual callback data, ownership, synchronization and output scheduling |
 | Asynchronous backend contract | Implemented; CI passed | Capability checks, async completion, cancellation, explicit ownership/bypass semantics and exact planned output cadence |
-| Timing instrumentation | Planned | Queue depth, processing latency and deadline misses measurable |
+| Timing instrumentation primitives | Implemented; CI pending | Fixed-size queue-depth, outcome, latency and deadline-miss aggregates with unit tests; live wiring waits for decoder/backend integration |
 
 Detailed acquisition trade-offs and prototype acceptance criteria: [Media3 frame acquisition investigation](MEDIA3_FRAME_ACQUISITION.md).
 
