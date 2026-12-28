@@ -34,7 +34,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 4. Neural interpolation: evaluate RIFE/NCNN Vulkan and other compatible models.
 5. Advanced playback: higher refresh rates, HDR-aware processing and experimental codec motion vectors.
 
-See [the roadmap](docs/ROADMAP.md) and [architecture notes](docs/ARCHITECTURE.md).
+See [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md) and [Phase 1 device-validation checklist](docs/DEVICE_VALIDATION.md).
 
 ## Technology
 
