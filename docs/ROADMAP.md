@@ -29,7 +29,8 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Shared reference-counted lease | Completed | Final resource callback occurs once after all retained tokens are released; run 52322201322 passed |
 | Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; run 52322201322 passed |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
-| Media3 processor observation prototype | Implemented; CI pending | Custom renderer injects observing VideoFrameProcessor.Factory; captures format/timing/lifecycle callbacks only, no pixel access or frame insertion |
+| Media3 listener observation adapter | Implemented; CI pending | Reusable listener decorator records format/timing/lifecycle callbacks; not wired to production playback because Media3 1.6.1 lacks the attempted public factory injection seam |
+| Pass-through Media3 VideoSink prototype | Planned | Use public 1.6.1 VideoSink API; preserve original frames and validate lifecycle/readiness/scheduling before any processing |
 | Decoder/frame acquisition prototype | Planned | Validate actual pixel/texture access, ownership, synchronization and output scheduling |
 | Asynchronous backend contract | Implemented; CI passed | Capability checks, async completion, cancellation, explicit ownership/bypass semantics and exact planned output cadence |
 | Timing instrumentation primitives | Implemented; CI steps passed | Fixed-size queue-depth, outcome, latency and deadline-miss aggregates; run 52323694998 passed unit tests, APK build and artifact upload; live wiring waits for decoder/backend integration |
