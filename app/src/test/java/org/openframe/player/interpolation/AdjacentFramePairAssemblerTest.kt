@@ -106,6 +106,42 @@ class AdjacentFramePairAssemblerTest {
     }
 
     @Test
+    fun pairCloseReleasesSecondLeaseWhenFirstReleaseThrows() {
+        val previousLease = SharedFrameBufferLease.create(
+            bufferId = 10L,
+            ownership = FrameBufferOwnership.PIPELINE_OWNED
+        ) {
+            throw IllegalStateException("synthetic release failure")
+        }
+        var currentReleased = 0
+        val currentLease = SharedFrameBufferLease.create(
+            bufferId = 20L,
+            ownership = FrameBufferOwnership.PIPELINE_OWNED
+        ) {
+            currentReleased++
+        }
+        val previousDescriptor = frame(10L, 10L).first.descriptor
+        val currentDescriptor = frame(20L, 20L).first.descriptor
+        val pair = FramePair(
+            previousDescriptor,
+            currentDescriptor,
+            previousLease,
+            currentLease
+        )
+
+        try {
+            pair.close()
+            throw AssertionError("Expected previous lease release to fail")
+        } catch (expected: IllegalStateException) {
+            assertEquals("synthetic release failure", expected.message)
+        }
+
+        assertEquals(1, currentReleased)
+        pair.close()
+        assertEquals(1, currentReleased)
+    }
+
+    @Test
     fun closedAssemblerRejectsWithoutTakingIncomingLease() {
         val assembler = AdjacentFramePairAssembler()
         assembler.close()
