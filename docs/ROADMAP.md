@@ -1,6 +1,6 @@
 # OpenFrame Roadmap
 
-Status: Planned, In progress, Completed or Blocked. Status reflects implementation and validation, not aspiration.
+Status: Planned, In progress, Implemented; validation pending, Completed or Blocked. Status reflects implementation and validation, not aspiration.
 
 ## Phase 1 — Player foundation
 
@@ -11,13 +11,13 @@ Status: Planned, In progress, Completed or Blocked. Status reflects implementati
 | Android project scaffold | Completed | Gradle project, app module and launcher activity exist |
 | Material 3 system theme | Completed | UI follows Android light/dark system setting |
 | Media3 dependency baseline | Completed | Playback framework declared and version pinned |
-| Local media picker | In progress | User selects a local video through Storage Access Framework |
-| Media3 playback screen | In progress | Selected video plays, pauses and seeks |
-| Audio/subtitle controls | Planned | Available tracks can be inspected and selected |
-| Lifecycle handling | Planned | Player releases resources correctly |
-| Playback diagnostics | Planned | Playback state, dimensions and available frame-rate information are surfaced |
-| CI build | Planned | GitHub Actions builds debug variant on pushes and PRs |
-| Device validation | Planned | Playback verified on a physical Android device |
+| Local media picker | Implemented; validation pending | User selects a local video through Storage Access Framework |
+| Media3 playback screen | Implemented; validation pending | Selected video plays, pauses and seeks |
+| Audio/subtitle controls | Implemented; validation pending | Available audio and subtitle tracks can be inspected and selected; subtitle disable is supported by Media3 dialog |
+| Lifecycle handling | Implemented; validation pending | Playback pauses in background, resumes when appropriate, and player is released on disposal |
+| Playback diagnostics | Implemented; validation pending | Playback state, video dimensions/frame rate and audio/subtitle track counts are surfaced |
+| CI build | Implemented; first run pending | GitHub Actions builds and uploads the debug APK on pushes and PRs |
+| Device validation | Blocked on hardware access | Verify local playback, codecs, audio/subtitles, background/foreground behaviour and thermals on a physical Android device |
 
 ## Phase 2 — Interpolation foundation
 
