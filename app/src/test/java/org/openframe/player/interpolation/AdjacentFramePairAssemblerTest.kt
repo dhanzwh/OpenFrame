@@ -1,8 +1,6 @@
 package org.openframe.player.interpolation
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdjacentFramePairAssemblerTest {
@@ -111,16 +109,11 @@ class AdjacentFramePairAssemblerTest {
     fun closedAssemblerRejectsWithoutTakingIncomingLease() {
         val assembler = AdjacentFramePairAssembler()
         assembler.close()
-        val (frame, resource) = frame(10L, 1L)
+        val (incoming, resource) = frame(10L, 1L)
 
-        assertEquals(FramePairAssemblyResult.RejectedClosed, assembler.offer(frame))
-        assertFalse(assembler.isOpenForTesting())
+        assertEquals(FramePairAssemblyResult.RejectedClosed, assembler.offer(incoming))
         assertEquals(0, resource.releases)
-        frame.bufferLease.release()
-    }
-
-    private fun AdjacentFramePairAssembler.isOpenForTesting(): Boolean {
-        val (probe, _) = frame(1L, 999L)
-        return offer(probe) != FramePairAssemblyResult.RejectedClosed
+        incoming.bufferLease.release()
+        assertEquals(1, resource.releases)
     }
 }
