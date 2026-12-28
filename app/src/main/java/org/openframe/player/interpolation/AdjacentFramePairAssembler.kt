@@ -33,8 +33,22 @@ class FramePair internal constructor(
     override fun close() {
         if (closed) return
         closed = true
-        previousLease.release()
-        currentLease.release()
+        var releaseFailure: Throwable? = null
+        try {
+            previousLease.release()
+        } catch (error: Throwable) {
+            releaseFailure = error
+        }
+        try {
+            currentLease.release()
+        } catch (error: Throwable) {
+            if (releaseFailure == null) {
+                releaseFailure = error
+            } else {
+                releaseFailure.addSuppressed(error)
+            }
+        }
+        releaseFailure?.let { throw it }
     }
 }
 
