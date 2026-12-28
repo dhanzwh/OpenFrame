@@ -58,6 +58,32 @@ class InterpolationContractTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun rejectsMonotonicButIncorrectIntermediateCadence() {
+        InterpolationOutput(
+            0L,
+            40_000L,
+            3,
+            listOf(
+                outputFrame(13_000L, 1L),
+                outputFrame(27_000L, 2L)
+            )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsIntervalsTooShortToRepresentRequestedFactor() {
+        InterpolationOutput(
+            0L,
+            2L,
+            3,
+            listOf(
+                outputFrame(1L, 1L),
+                outputFrame(2L, 2L)
+            )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun rejectsNonMonotonicIntermediateTimestamps() {
         InterpolationOutput(
             0L,
