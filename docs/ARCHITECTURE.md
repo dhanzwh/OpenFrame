@@ -55,6 +55,10 @@ AdjacentFramePairAssembler turns A, B, C into overlapping pairs (A,B) and (B,C).
 
 ## Media3 integration investigation
 
+The current candidate paths and their trade-offs are recorded in [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md). In particular, VideoFrameProcessor exposes surface/texture input and output scheduling, not a generic CPU-readable decoded-buffer callback. Treat it as a possible GPU processing stage, not as a solved frame-acquisition or frame-insertion mechanism.
+
+
+
 The app currently uses Media3 1.6.1. Its release notes state that MediaCodecVideoRenderer can use a custom VideoFrameProcessor.Factory. This is a candidate for per-frame shader processing, but should not be confused with a complete frame-interpolation path.
 
 ExoPlayer's documented video-effects path is constrained to the default MediaCodecVideoRenderer, does not support effects that update frame timestamps, and does not support DRM-protected content. It can therefore support a future cadence-preserving effects mode, but cannot alone establish arbitrary intermediate-frame insertion. The project must prototype and compare a custom renderer/video-sink approach with a separately controlled decode/output path before selecting an architecture.
