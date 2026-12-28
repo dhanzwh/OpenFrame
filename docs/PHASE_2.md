@@ -62,7 +62,7 @@ Accepted offers transfer lease responsibility to the queue. Rejected offers rema
 
 AdjacentFramePairAssembler converts a sequence A, B, C into overlapping pairs (A,B) and (B,C). The assembler retains one lease token for its newest source frame, and each emitted FramePair receives independent retained tokens for both inputs. Closing one pair therefore cannot invalidate the shared middle frame while the next pair is still being processed.
 
-The assembler accepts only retainable leases, rejects non-monotonic timestamps without taking ownership, and releases its held frame on reset/close. It is intentionally single-thread confined; callers should run it on one processing thread. A FramePair is caller-owned and must be closed after processing.
+The assembler accepts only retainable leases, rejects non-monotonic timestamps without taking ownership, and releases its held frame on reset/close. Reset clears its internal held-frame reference before invoking the lease callback, so a callback exception cannot leave stale assembler state. FramePair.close attempts to release both retained tokens even if the first release throws, then rethrows the failure (preserving any second failure as suppressed). Unit tests, debug APK build and artifact-upload steps passed for these exception paths in [run 52325924461](https://github.com/dhanzwh/OpenFrame/actions/runs/52325924461). It is intentionally single-thread confined; callers should run it on one processing thread. A FramePair is caller-owned and must be closed after processing.
 
 This is pair/lifetime infrastructure only. No decoder integration or pixel processing is connected yet.
 
