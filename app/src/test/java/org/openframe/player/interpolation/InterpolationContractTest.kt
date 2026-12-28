@@ -1,6 +1,7 @@
 package org.openframe.player.interpolation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class InterpolationContractTest {
@@ -37,62 +38,53 @@ class InterpolationContractTest {
         assertEquals(2, output.intermediateFrames.size)
     }
 
+    @Test
+    fun snapshotsInputListAndPreventsMutationAfterValidation() {
+        val first = outputFrame(13_333L, 1L)
+        val second = outputFrame(26_666L, 2L)
+        val callerOwnedList = mutableListOf(first, second)
+        val output = InterpolationOutput(0L, 40_000L, 3, callerOwnedList)
+
+        callerOwnedList.clear()
+        assertEquals(listOf(first, second), output.intermediateFrames)
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            @Suppress("UNCHECKED_CAST")
+            (output.intermediateFrames as MutableList<LeasedFrame>).clear()
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsIncorrectIntermediateFrameCount() {
-        InterpolationOutput(
-            0L,
-            40_000L,
-            3,
-            listOf(outputFrame(20_000L, 1L))
-        )
+        InterpolationOutput(0L, 40_000L, 3, listOf(outputFrame(20_000L, 1L)))
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsIntermediateTimestampOutsideSourceInterval() {
-        InterpolationOutput(
-            0L,
-            40_000L,
-            2,
-            listOf(outputFrame(40_000L, 1L))
-        )
+        InterpolationOutput(0L, 40_000L, 2, listOf(outputFrame(40_000L, 1L)))
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsMonotonicButIncorrectIntermediateCadence() {
+    fun rejectsMonotonicButIncorrectCadence() {
         InterpolationOutput(
-            0L,
-            40_000L,
-            3,
-            listOf(
-                outputFrame(13_000L, 1L),
-                outputFrame(27_000L, 2L)
-            )
+            0L, 40_000L, 3,
+            listOf(outputFrame(13_000L, 1L), outputFrame(27_000L, 2L))
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsIntervalsTooShortToRepresentRequestedFactor() {
         InterpolationOutput(
-            0L,
-            2L,
-            3,
-            listOf(
-                outputFrame(1L, 1L),
-                outputFrame(2L, 2L)
-            )
+            0L, 2L, 3,
+            listOf(outputFrame(1L, 1L), outputFrame(2L, 2L))
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonMonotonicIntermediateTimestamps() {
         InterpolationOutput(
-            0L,
-            40_000L,
-            3,
-            listOf(
-                outputFrame(25_000L, 1L),
-                outputFrame(20_000L, 2L)
-            )
+            0L, 40_000L, 3,
+            listOf(outputFrame(25_000L, 1L), outputFrame(20_000L, 2L))
         )
     }
 
