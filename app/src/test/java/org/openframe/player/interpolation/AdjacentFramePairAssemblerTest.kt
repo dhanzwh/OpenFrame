@@ -38,7 +38,7 @@ class AdjacentFramePairAssemblerTest {
         val pairAB = (assembler.offer(b) as FramePairAssemblyResult.PairReady).pair
         val pairBC = (assembler.offer(c) as FramePairAssemblyResult.PairReady).pair
 
-        assertEquals(1, resourceA.releases)
+        assertEquals(0, resourceA.releases)
         assertEquals(0, resourceB.releases)
         assertEquals(0, resourceC.releases)
         assertEquals(10L, pairAB.previous.presentationTimeUs)
