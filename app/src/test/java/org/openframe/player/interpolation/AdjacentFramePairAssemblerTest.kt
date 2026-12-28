@@ -152,6 +152,45 @@ class AdjacentFramePairAssemblerTest {
     }
 
     @Test
+    fun resetClearsHeldFrameEvenWhenLeaseReleaseThrows() {
+        val assembler = AdjacentFramePairAssembler()
+        val failingLease = SharedFrameBufferLease.create(
+            bufferId = 100L,
+            ownership = FrameBufferOwnership.PIPELINE_OWNED
+        ) {
+            throw IllegalStateException("synthetic reset failure")
+        }
+        val descriptor = FrameDescriptor(
+            presentationTimeUs = 100L,
+            geometry = FrameGeometry(32, 32, 32, 32),
+            pixelLayout = FramePixelLayout(
+                FramePixelFormat.RGBA_8888,
+                8,
+                FrameChromaSubsampling.NOT_APPLICABLE,
+                listOf(FramePlane(0L, 128, 4))
+            )
+        )
+        assertEquals(
+            FramePairAssemblyResult.BufferedFirstFrame,
+            assembler.offer(LeasedFrame(descriptor, failingLease))
+        )
+
+        try {
+            assembler.reset()
+            throw AssertionError("Expected held lease release to fail")
+        } catch (expected: IllegalStateException) {
+            assertEquals("synthetic reset failure", expected.message)
+        }
+
+        val (afterReset, _) = frame(5L, 101L)
+        assertEquals(
+            FramePairAssemblyResult.BufferedFirstFrame,
+            assembler.offer(afterReset)
+        )
+        assembler.close()
+    }
+
+    @Test
     fun closedAssemblerRejectsWithoutTakingIncomingLease() {
         val assembler = AdjacentFramePairAssembler()
         assembler.close()
