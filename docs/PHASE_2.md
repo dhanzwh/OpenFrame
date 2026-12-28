@@ -10,42 +10,58 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
         |
         | decoded-frame access: integration work, not yet implemented
         v
-    Frame descriptor + explicit buffer ownership
+    Frame descriptor + explicit buffer lease
         |
         v
-    Bounded frame-pair queue (design pending)
+    Bounded frame-pair queue (not implemented)
         |
         v
-    Interpolation backend contract (design pending)
+    Interpolation backend contract (not implemented)
         |-- bypass / original-frame path
         |-- future GPU backend
         |-- future neural backend
         |
         v
-    Output scheduler / renderer (design pending)
+    Output scheduler / renderer (not implemented)
 
 The standard Media3 renderer remains authoritative until a real decoded-frame integration path is proven. A normal ExoPlayer Player.Listener does not expose decoded pixel buffers.
 
-## First implemented slice: timestamp planning
+## Implemented: timestamp planning
 
-FrameTimingPlanner calculates presentation timestamps strictly between two source presentation timestamps. It supports interpolation factors 2 through 8, rejects invalid or non-monotonic input, and returns no intermediate timestamps if the interval cannot represent distinct integer microseconds.
+FrameTimingPlanner calculates presentation timestamps strictly between two source presentation timestamps. It supports interpolation factors 2 through 8, rejects invalid or non-monotonic input, and returns no intermediate timestamps if the interval cannot represent distinct integer microseconds. Arithmetic is structured to avoid multiplying the full timestamp interval by the interpolation step.
 
 This is a pure timing utility. It does not create frames, estimate motion, access decoder surfaces, or claim a higher output frame rate.
 
-## Frame metadata requirements
+## Implemented: frame metadata and lease contract
 
-A future frame descriptor must carry, at minimum:
+FrameDescriptor is a platform-neutral metadata value. It currently models:
 
-- Presentation timestamp in microseconds, with an explicit timebase.
-- Width and height after coded/display geometry are distinguished.
-- Pixel format and plane layout/strides.
-- Bit depth and chroma subsampling.
-- Colour primaries, transfer, matrix and range.
-- HDR static/dynamic metadata when available.
-- Rotation/orientation and crop information.
-- Buffer identity, ownership and release/fence semantics.
+- Presentation timestamp in microseconds, with an explicit timebase marker.
+- Coded and display dimensions, rotation and an optional crop rectangle.
+- Pixel format, bit depth, chroma subsampling and per-plane byte offset/row stride/pixel stride.
+- Colour primaries, transfer function, matrix and range.
+- Optional HDR static metadata when the source actually provides it.
 
-Metadata must be copied or retained independently of short-lived Media3 Format objects. Pixel buffers must never be retained past their decoder-owned lifetime.
+Unknown colour values remain explicitly unspecified. Do not fill missing values with assumed BT.709 or SDR values. Dynamic HDR metadata and format-specific plane geometry remain future extensions once the acquisition path is selected.
+
+FrameBufferLease defines a lifecycle boundary without depending on Android classes. A decoder-borrowed lease ends this consumer's access but must not release the decoder's underlying buffer. A pipeline-owned lease releases the pipeline's backing resource. Implementations must make release idempotent. This is an interface contract only; no concrete decoder buffer is acquired or leased yet. Synchronization/fence semantics must be specified by the chosen integration.
+
+## Media3 acquisition investigation
+
+The project currently pins Media3 1.6.1.
+
+There are two distinct integration problems:
+
+1. **Per-frame processing:** Media3's ExoPlayer video-effects path uses the default MediaCodecVideoRenderer and a VideoFrameProcessor pipeline. It is a plausible route for shader-based effects that preserve the existing frame cadence.
+2. **Frame insertion:** interpolation must produce additional output presentation times and coordinate them with playback. ExoPlayer's documented setVideoEffects path does not support effects that update frame timestamps, and it is limited to the default renderer and non-DRM playback. Therefore it is not, by itself, a complete frame-interpolation solution.
+
+Media3 1.6.1 release notes allow MediaCodecVideoRenderer to use a custom VideoFrameProcessor.Factory. That is worth prototyping for processing, but it does not by itself prove access to reusable decoded pixel buffers or permit inserting output frames. A custom renderer/video-sink strategy or a separately controlled decode/output pipeline may still be required. Compare these options against decoder-buffer lifetime, surface/texture synchronization, audio sync, DRM, codec fallback and maintenance cost before selecting one.
+
+References:
+- [Media3 1.6.1 release notes](https://github.com/androidx/media/blob/release/RELEASENOTES.md#161-2025-04-14)
+- [ExoPlayer video-effects API](https://developer.android.com/reference/androidx/media3/exoplayer/ExoPlayer)
+- [VideoFrameProcessor API](https://developer.android.com/reference/androidx/media3/common/VideoFrameProcessor)
+- [MediaCodecVideoRenderer API](https://developer.android.com/reference/androidx/media3/exoplayer/video/MediaCodecVideoRenderer)
 
 ## Queue and scheduling rules
 
@@ -58,12 +74,16 @@ Metadata must be copied or retained independently of short-lived Media3 Format o
 
 ## Backend contract: not implemented yet
 
-The eventual backend interface must expose capability checks, input/output format constraints, asynchronous processing, cancellation, resource release, and a deterministic bypass path. Do not bind the interface to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
+The eventual backend interface must expose capability checks, input/output format constraints, asynchronous processing, cancellation, resource release, and a deterministic bypass path. Do not bind the contract to Vulkan, OpenGL ES, NCNN or RIFE before comparing platform constraints and license obligations.
+
+## Validation boundary
+
+GitHub Actions run [52318736495](https://github.com/dhanzwh/OpenFrame/actions/runs/52318736495) passed the unit-test task, debug APK build and artifact upload. This validates compilation and pure Kotlin unit tests, not runtime decoder acquisition or actual interpolation.
 
 ## Next milestones
 
-1. Validate timestamp planner with unit tests and CI.
-2. Define frame metadata and ownership types.
-3. Investigate supported Media3 decoder integration options and their API/extension constraints.
-4. Prototype frame acquisition without changing the default renderer.
-5. Add instrumentation for timestamps, queue depth and processing deadlines.
+1. Define and test a bounded frame-pair queue with explicit ownership transfer.
+2. Prototype the Media3 custom VideoFrameProcessor path and determine what data it exposes.
+3. Compare custom renderer/video-sink and separately controlled decoder paths for actual frame insertion.
+4. Specify asynchronous backend and deterministic bypass contracts.
+5. Add timing/queue instrumentation and runtime validation.
