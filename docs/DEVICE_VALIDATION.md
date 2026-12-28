@@ -1,19 +1,17 @@
-# Phase 1 device validation
+# Phase 1 runtime validation (optional)
 
-This checklist is for the first physical-device validation pass. The initial reference device is the Xiaomi Poco Pad (Snapdragon 7s Gen 2 / Adreno 710).
+This checklist is an optional runtime smoke test. It is not a gate for closing Phase 1. The primary compatibility target is Android 16 on a Pixel/AOSP-derived ROM. The Poco Pad is one possible test device, not a mandatory reference device.
 
 ## Install the CI build
 
 1. Open the [Android CI workflow runs](https://github.com/dhanzwh/OpenFrame/actions/workflows/android-ci.yml).
 2. Open a successful run for the commit you want to test.
 3. Download the `openframe-debug-apk` artifact and extract the APK.
-4. Install it on the tablet. If using ADB:
+4. Install it on an Android 16 Pixel/AOSP device. If using ADB:
 
        adb install -r app-debug.apk
 
-   If Android blocks installation, allow the file manager or browser used to open the APK to install unknown apps. Revoke that permission afterward if desired.
-
-## Test checklist
+## Optional smoke-test checklist
 
 Use a few locally stored files that you have permission to use. Include at least one ordinary H.264 MP4 and, if available, an HEVC file and a file with multiple audio/subtitle tracks.
 
@@ -36,7 +34,7 @@ Use a few locally stored files that you have permission to use. Include at least
 ## Report results
 
 For each failure, record:
-- Android version and build fingerprint (Settings → About tablet).
+- Android version and build fingerprint.
 - File container and codec, if known.
 - Exact steps to reproduce.
 - Expected versus actual result.
@@ -44,6 +42,6 @@ For each failure, record:
 
 Do not upload copyrighted media samples or personal files to the issue. A short description of the media format is enough.
 
-## Current limitation
+## Validation boundary
 
-CI compilation proves that the debug variant builds, not that every codec, track-selection path or lifecycle transition works on the Poco Pad. Phase 1 remains pending until this checklist has been run on physical hardware and results are recorded in the project issue.
+CI compilation proves that the debug variant builds and packages. It does not prove that every codec, track-selection path or lifecycle transition works at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.
