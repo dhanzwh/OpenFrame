@@ -15,7 +15,9 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
         v
     BoundedFrameQueue
         |
-        | adjacent-frame pairing: not implemented
+        v
+    AdjacentFramePairAssembler
+        |
         v
     Interpolation backend contract (not implemented)
         |-- bypass / original-frame path
@@ -45,7 +47,7 @@ FrameDescriptor is a platform-neutral metadata value. It currently models:
 
 Unknown colour values remain explicitly unspecified. Do not fill missing values with assumed BT.709 or SDR values. Dynamic HDR metadata and format-specific plane geometry remain future extensions once the acquisition path is selected.
 
-FrameBufferLease defines a lifecycle boundary without depending on Android classes. A decoder-borrowed lease ends this consumer's access but must not release the decoder's underlying buffer. A pipeline-owned lease releases the pipeline's backing resource. Implementations must make release idempotent. This is an interface contract only; no concrete decoder buffer is acquired or leased yet. Synchronization/fence semantics must be specified by the chosen integration.
+FrameBufferLease defines a lifecycle boundary without depending on Android classes. SharedFrameBufferLease adds reference-counted tokens: the resource callback runs once after the final token is released. This allows overlapping frame pairs to share a source frame safely. The current implementation is a pipeline-managed lease primitive; it is not yet connected to a decoder. A future decoder-borrowed implementation must respect the decoder's actual release/fence contract.
 
 ## Implemented: bounded decoded-frame queue
 
@@ -56,7 +58,13 @@ BoundedFrameQueue is a thread-safe FIFO with a fixed capacity and two overflow p
 
 Accepted offers transfer lease responsibility to the queue. Rejected offers remain caller-owned. poll() transfers the oldest frame and its lease back to the caller. Frames must have strictly increasing presentation timestamps. clear() releases queued leases; timestamp history is preserved unless resetTimestamp is explicitly requested for a seek/discontinuity. close() is idempotent, releases queued leases and rejects later offers.
 
-This queue is a building block, not yet an adjacent-frame pair assembler. It has no decoder integration and must not be fed synthetic descriptors.
+## Implemented: adjacent-frame pair assembly
+
+AdjacentFramePairAssembler converts a sequence A, B, C into overlapping pairs (A,B) and (B,C). The assembler retains one lease token for its newest source frame, and each emitted FramePair receives independent retained tokens for both inputs. Closing one pair therefore cannot invalidate the shared middle frame while the next pair is still being processed.
+
+The assembler accepts only retainable leases, rejects non-monotonic timestamps without taking ownership, and releases its held frame on reset/close. It is intentionally single-thread confined; callers should run it on one processing thread. A FramePair is caller-owned and must be closed after processing.
+
+This is pair/lifetime infrastructure only. No decoder integration or pixel processing is connected yet.
 
 ## Media3 acquisition investigation
 
@@ -92,13 +100,14 @@ The eventual backend interface must expose capability checks, input/output forma
 
 - GitHub Actions run [52318736495](https://github.com/dhanzwh/OpenFrame/actions/runs/52318736495) passed the initial timestamp-planner tests, debug APK build and artifact upload.
 - Run [52319925100](https://github.com/dhanzwh/OpenFrame/actions/runs/52319925100) passed frame metadata tests, unit tests, debug APK build and artifact upload.
-- Queue implementation and tests are awaiting their own CI result.
+- Run [52320134564](https://github.com/dhanzwh/OpenFrame/actions/runs/52320134564) passed bounded queue tests, unit tests, debug APK build and artifact upload.
+- Pair assembler and shared-lease tests are awaiting CI validation.
 
 These results validate compilation and pure Kotlin unit tests, not runtime decoder acquisition or actual interpolation.
 
 ## Next milestones
 
-1. Validate BoundedFrameQueue in CI and add adjacent-frame pair assembly with explicit lease handling.
+1. Validate pair assembler/shared-lease tests in CI.
 2. Prototype the Media3 custom VideoFrameProcessor path and determine what data it exposes.
 3. Compare custom renderer/video-sink and controlled decoder/output strategies for actual intermediate-frame insertion.
 4. Specify asynchronous backend and deterministic bypass contracts.
