@@ -26,8 +26,8 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 | Frame metadata model | Completed | Timestamp, geometry, pixel layout, colour/HDR and rotation validation tests pass in run 52319925100 |
 | Buffer ownership contract | Implemented; integration pending | Borrowed vs pipeline-owned lease semantics documented; concrete decoder lease not yet wired |
 | Bounded decoded-frame queue | Completed | Fixed capacity, overflow policy, monotonic timestamps and lease ownership tests pass in run 52320134564 |
-| Shared reference-counted lease | Implemented; tests pending | Final resource callback occurs once after all retained tokens are released |
-| Adjacent-frame pair assembly | Implemented; tests pending | A,B,C produces overlapping A-B/B-C pairs without premature release |
+| Shared reference-counted lease | Completed | Final resource callback occurs once after all retained tokens are released; run 52322201322 passed |
+| Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; run 52322201322 passed |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
 | Decoder/frame acquisition prototype | Planned | Validate actual callback data, ownership, synchronization and output scheduling |
 | Backend interface and bypass path | Planned | Capability checks and deterministic original-frame fallback |
