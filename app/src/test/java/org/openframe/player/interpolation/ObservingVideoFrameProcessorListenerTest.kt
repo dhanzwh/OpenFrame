@@ -69,7 +69,7 @@ class ObservingVideoFrameProcessorListenerTest {
     fun observerReceivesProcessingErrorMetadata() {
         val events = mutableListOf<VideoFrameProcessorEvent>()
         val listener = ObservingVideoFrameProcessorListener(
-            downstream = androidx.media3.common.VideoFrameProcessor.Listener {},
+            downstream = object : androidx.media3.common.VideoFrameProcessor.Listener {},
             observer = VideoFrameProcessorEventObserver(events::add)
         )
         val error = androidx.media3.common.VideoFrameProcessingException("synthetic test failure")
