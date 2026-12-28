@@ -131,8 +131,9 @@ class AdjacentFramePairAssembler : AutoCloseable {
 
     /** Releases the held source frame. Use on seek/discontinuity to reset pairing. */
     fun reset() {
-        previous?.bufferLease?.release()
+        val heldFrame = previous
         previous = null
+        heldFrame?.bufferLease?.release()
     }
 
     override fun close() {
