@@ -68,6 +68,9 @@ This is pair/lifetime infrastructure only. No decoder integration or pixel proce
 
 ## Media3 acquisition investigation
 
+The first source-level prototype is now implemented. OpenFrame injects an observing `VideoFrameProcessor.Factory` through a custom MediaCodec renderer subclass and records stream metadata, output cadence, processing errors and lifecycle callbacks. It does not expose pixels or synthesize frames. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the exact API boundary and restrictions.
+
+
 A dedicated decision record now compares the custom VideoFrameProcessor/video-sink route, a custom renderer/video sink, and a separately controlled decode/output pipeline. The public VideoFrameProcessor contract is surface/texture-oriented and does not provide a generic decoded CPU pixel-buffer callback. The custom factory route is therefore a GPU-processing investigation, not proof of raw frame access or arbitrary timestamp insertion. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the candidate paths, risks and proof-of-concept acceptance criteria.
 
 
