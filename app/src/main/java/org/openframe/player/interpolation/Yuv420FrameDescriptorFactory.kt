@@ -34,14 +34,6 @@ object Yuv420FrameDescriptorFactory {
             right = cropRect.right,
             bottom = cropRect.bottom
         )
-        val planes = image.planes.map { plane ->
-            FramePlane(
-                offsetBytes = plane.buffer.position().toLong(),
-                rowStrideBytes = plane.rowStride,
-                pixelStrideBytes = plane.pixelStride
-            )
-        }
-
         return create(
             presentationTimeUs = presentationTimeUs,
             codedWidth = image.width,
@@ -50,7 +42,7 @@ object Yuv420FrameDescriptorFactory {
             displayHeight = displayHeight,
             rotationDegrees = rotationDegrees,
             crop = crop,
-            planes = planes,
+            planes = frame.planeMetadata,
             colorInfo = colorInfo
         )
     }

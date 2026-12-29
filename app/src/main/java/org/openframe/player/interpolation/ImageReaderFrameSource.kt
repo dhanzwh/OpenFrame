@@ -99,9 +99,15 @@ class ImageReaderFrameSource(
             } ?: return@synchronized null
 
             val id = nextBufferId.getAndIncrement()
-            AcquiredImageFrame(id, image) { releasedId ->
-                synchronized(lock) { activeFrames.remove(releasedId) }
-            }.also { activeFrames[id] = it }
+            val frame = try {
+                AcquiredImageFrame(id, image) { releasedId ->
+                    synchronized(lock) { activeFrames.remove(releasedId) }
+                }
+            } catch (error: Throwable) {
+                image.close()
+                throw error
+            }
+            frame.also { activeFrames[id] = it }
         }
         failure?.let(::reportError)
         return frame
@@ -163,6 +169,20 @@ class AcquiredImageFrame internal constructor(
 ) : FrameBufferLease, AutoCloseable {
     private val released = AtomicBoolean(false)
     private val imageReference = image
+
+    /** Plane offsets/strides captured before the image is exposed to consumers. */
+    internal val planeMetadata: List<FramePlane> =
+        java.util.Collections.unmodifiableList(
+            java.util.ArrayList(
+                image.planes.map { plane ->
+                    FramePlane(
+                        offsetBytes = plane.buffer.position().toLong(),
+                        rowStrideBytes = plane.rowStride,
+                        pixelStrideBytes = plane.pixelStride
+                    )
+                }
+            )
+        )
 
     override val ownership: FrameBufferOwnership
         get() = FrameBufferOwnership.DECODER_BORROWED
