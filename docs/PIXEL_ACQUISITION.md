@@ -14,6 +14,8 @@ The two most plausible Android surface paths are ImageReader for CPU-visible ima
 
 `ImageTimestampMapper` maps ImageReader timestamps to Media3 PTS only after explicitly matched samples establish a stable offset. It requires five stable samples by default and resets calibration when offset drift exceeds its configured one-millisecond tolerance. That tolerance is provisional and must be measured on the target device. Until calibration succeeds, the mapper returns no PTS rather than guessing.
 
+`Yuv420FrameDescriptorFactory` turns an acquired YUV_420_888 frame into a `FrameDescriptor`: coded dimensions and crop are taken from the `Image`, while display dimensions, rotation and `FrameColorInfo` are explicit inputs from the corresponding format metadata. All three plane offsets/strides are retained in the descriptor. It does not copy the pixels; the acquired image lease must remain alive while a consumer reads the plane buffers. Its unit tests and debug APK build passed in [run 52451060849](https://github.com/dhanzwh/OpenFrame/actions/runs/52451060849).
+
 ## Candidate A: ImageReader with YUV_420_888
 
 1. Create an ImageReader for the active video dimensions and ImageFormat.YUV_420_888.
