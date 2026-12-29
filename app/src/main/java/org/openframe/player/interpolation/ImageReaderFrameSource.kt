@@ -41,7 +41,7 @@ class ImageReaderFrameSource(
 
     init {
         require(width > 0 && height > 0) { "Image dimensions must be positive" }
-        require(maxImages >= 2) { "maxImages must be at least 2 for adjacent-frame acquisition" }
+        require(maxImages in 2..16) { "maxImages must be between 2 and 16 for bounded acquisition" }
 
         reader = ImageReader.newInstance(
             width,
@@ -73,7 +73,11 @@ class ImageReaderFrameSource(
             try {
                 onFrameAvailable(frame)
             } catch (error: Throwable) {
-                frame.close()
+                try {
+                    frame.close()
+                } catch (releaseError: Throwable) {
+                    if (releaseError !== error) error.addSuppressed(releaseError)
+                }
                 reportError(error)
             }
         }
@@ -125,9 +129,24 @@ class ImageReaderFrameSource(
             activeFrames.values.toList().also { activeFrames.clear() }
         }
 
-        framesToClose.forEach { it.close() }
-        reader.close()
-        handlerThread.quitSafely()
+        var failure: Throwable? = null
+        framesToClose.forEach { frame ->
+            try {
+                frame.close()
+            } catch (error: Throwable) {
+                if (failure == null) failure = error
+                else if (failure !== error) failure!!.addSuppressed(error)
+            }
+        }
+        try {
+            reader.close()
+        } catch (error: Throwable) {
+            if (failure == null) failure = error
+            else if (failure !== error) failure!!.addSuppressed(error)
+        } finally {
+            handlerThread.quitSafely()
+        }
+        failure?.let { throw it }
     }
 
     companion object {

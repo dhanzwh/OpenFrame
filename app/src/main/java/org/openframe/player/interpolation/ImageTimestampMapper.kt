@@ -23,14 +23,17 @@ class ImageTimestampMapper(
         require(maximumOffsetDriftNs >= 0L) { "maximumOffsetDriftNs must not be negative" }
     }
 
+    @Synchronized
     val calibrationSampleCount: Int
         get() = offsetsNs.size
 
+    @Synchronized
     val isCalibrated: Boolean
         get() = offsetsNs.size == requiredStableSamples
 
+    @Synchronized
     val offsetNs: Long?
-        get() = if (isCalibrated) medianOffsetNs() else null
+        get() = if (offsetsNs.size == requiredStableSamples) medianOffsetNs() else null
 
     /**
      * Adds a pair already known to represent the same frame.
@@ -39,6 +42,7 @@ class ImageTimestampMapper(
      * differs from the existing median by more than maximumOffsetDriftNs, the window is
      * reset to that sample and calibration must be earned again.
      */
+    @Synchronized
     fun observeMatchedSample(
         imageTimestampNs: Long,
         presentationTimeUs: Long
@@ -64,6 +68,7 @@ class ImageTimestampMapper(
     }
 
     /** Converts an ImageReader timestamp only after calibration is stable. */
+    @Synchronized
     fun toPresentationTimeUs(imageTimestampNs: Long): Long? {
         require(imageTimestampNs >= 0L) { "Image timestamp must not be negative" }
         if (!isCalibrated) return null
@@ -78,6 +83,7 @@ class ImageTimestampMapper(
         return presentationTimestampNs / NANOS_PER_MICROSECOND
     }
 
+    @Synchronized
     fun reset() {
         offsetsNs.clear()
     }
