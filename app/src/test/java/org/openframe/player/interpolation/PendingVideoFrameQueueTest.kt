@@ -130,6 +130,23 @@ class PendingVideoFrameQueueTest {
     }
 
     @Test
+    fun discardAllDropsCallbackReferencesWithoutCallingThem() {
+        val events = mutableListOf<String>()
+        val queue = PendingVideoFrameQueue(capacity = 2)
+
+        queue.offer(10L, RecordingHandler(events, "first"))
+        queue.offer(20L, RecordingHandler(events, "second"))
+
+        assertEquals(2, queue.discardAll())
+        assertEquals(0, queue.size)
+        assertEquals(emptyList<String>(), events)
+        assertEquals(
+            PendingVideoFrameOfferResult.Accepted,
+            queue.offer(1L, RecordingHandler(events, "after-reset"))
+        )
+    }
+
+    @Test
     fun closeSkipsPendingFramesAndRejectsFutureOffersWithoutTakingOwnership() {
         val events = mutableListOf<String>()
         val queue = PendingVideoFrameQueue(capacity = 2)

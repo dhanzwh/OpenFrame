@@ -72,7 +72,9 @@ class PassThroughVideoSink(
         try {
             // VideoFrameHandler callbacks are playback-thread confined. Retire them here,
             // before the renderer releases its codec, rather than from factory cleanup.
-            pendingFrames.flush(resetTimestamp = true)
+            // The renderer releases the codec immediately after this callback. Its codec
+            // teardown reclaims outstanding output buffers, so do not invoke handlers here.
+            pendingFrames.discardAll(resetTimestamp = true)
             timeline.flush()
             latestOutputPresentationTimeUs = null
             endOfStreamPresentationTimeUs = null

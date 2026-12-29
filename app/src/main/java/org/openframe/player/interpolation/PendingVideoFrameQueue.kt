@@ -83,6 +83,17 @@ class PendingVideoFrameQueue(
     }
 
     /**
+     * Discards callback references without invoking them. Only use when the renderer is
+     * tearing down the decoder and that teardown will reclaim its outstanding output buffers.
+     */
+    fun discardAll(resetTimestamp: Boolean = true): Int {
+        val discardedCount = frames.size
+        frames.clear()
+        if (resetTimestamp) lastAcceptedPresentationTimeUs = null
+        return discardedCount
+    }
+
+    /**
      * Skips every pending frame. Reset timestamp ordering after a seek or known
      * presentation-timeline discontinuity; otherwise preserve ordering across the flush.
      */
