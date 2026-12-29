@@ -1,46 +1,70 @@
 package org.openframe.player.interpolation
 
 import java.util.ArrayDeque
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
- * Maps ImageReader producer timestamps to Media3 presentation timestamps after explicit
- * matched-frame calibration.
+ * Fits a bounded affine mapping from ImageReader producer timestamps to Media3 PTS.
  *
- * ImageReader timestamps are nanoseconds and may use a different clock origin from Media3.
- * This mapper learns a stable constant offset from matched pairs supplied by the acquisition
- * layer. It never guesses an offset and returns null until enough stable samples are observed.
+ * Matched samples are supplied by the acquisition layer after it pairs each delivered
+ * Image with its corresponding VideoFrameHandler frame. The clock relationship is
+ * modelled as PTS_ns = intercept + scale * imageTimestampNs, rather than assuming a
+ * constant offset. This permits a stable playback speed other than 1x.
  *
- * A large offset change resets calibration instead of silently producing incorrect PTS.
+ * The fit is accepted only after a bounded sample window has a low maximum residual.
+ * A seek, timestamp regression, speed change or clock discontinuity invalidates the
+ * fit. Until calibration is stable, mapping returns null instead of guessing.
+ *
+ * This is a metadata association utility, not proof that a particular decoder/device
+ * produces a stable clock relationship. Validate matched samples on the target device.
  */
 class ImageTimestampMapper(
     val requiredStableSamples: Int = DEFAULT_REQUIRED_STABLE_SAMPLES,
-    val maximumOffsetDriftNs: Long = DEFAULT_MAXIMUM_OFFSET_DRIFT_NS
+    val maximumResidualNs: Long = DEFAULT_MAXIMUM_RESIDUAL_NS,
+    val minimumClockScale: Double = DEFAULT_MINIMUM_CLOCK_SCALE,
+    val maximumClockScale: Double = DEFAULT_MAXIMUM_CLOCK_SCALE
 ) {
-    private val offsetsNs = ArrayDeque<Long>()
+    private data class Sample(
+        val imageTimestampNs: Long,
+        val presentationTimestampNs: Long
+    )
+
+    private data class ClockModel(
+        val anchorImageTimestampNs: Long,
+        val presentationTimeAtAnchorNs: Double,
+        val scale: Double,
+        val maximumResidualNs: Double
+    )
+
+    private val samples = ArrayDeque<Sample>()
+    private var calibratedModel: ClockModel? = null
 
     init {
         require(requiredStableSamples >= 3) { "At least three calibration samples are required" }
-        require(maximumOffsetDriftNs >= 0L) { "maximumOffsetDriftNs must not be negative" }
+        require(maximumResidualNs >= 0L) { "maximumResidualNs must not be negative" }
+        require(minimumClockScale.isFinite() && minimumClockScale > 0.0)
+        require(maximumClockScale.isFinite() && maximumClockScale >= minimumClockScale)
     }
 
     @get:Synchronized
     val calibrationSampleCount: Int
-        get() = offsetsNs.size
+        get() = samples.size
 
     @get:Synchronized
     val isCalibrated: Boolean
-        get() = offsetsNs.size == requiredStableSamples
+        get() = calibratedModel != null
 
+    /** Estimated PTS-nanoseconds per ImageReader timestamp nanosecond. */
     @get:Synchronized
-    val offsetNs: Long?
-        get() = if (offsetsNs.size == requiredStableSamples) medianOffsetNs() else null
+    val clockScale: Double?
+        get() = calibratedModel?.scale
 
     /**
-     * Adds a pair already known to represent the same frame.
+     * Adds an explicitly matched frame pair.
      *
-     * Returns true when the rolling calibration window is full and stable. If a sample
-     * differs from the existing median by more than maximumOffsetDriftNs, the window is
-     * reset to that sample and calibration must be earned again.
+     * Returns true only while a full sample window produces a bounded affine fit.
+     * A timestamp regression discards the previous window and starts calibration again.
      */
     @Synchronized
     fun observeMatchedSample(
@@ -54,61 +78,89 @@ class ImageTimestampMapper(
         }
 
         val presentationTimestampNs = presentationTimeUs * NANOS_PER_MICROSECOND
-        val observedOffsetNs = Math.subtractExact(imageTimestampNs, presentationTimestampNs)
-
-        if (offsetsNs.isNotEmpty() && exceedsDrift(observedOffsetNs, medianOffsetNs())) {
-            offsetsNs.clear()
+        val previous = samples.peekLast()
+        if (previous != null &&
+            (imageTimestampNs <= previous.imageTimestampNs ||
+                presentationTimestampNs < previous.presentationTimestampNs)
+        ) {
+            samples.clear()
+            calibratedModel = null
         }
 
-        offsetsNs.addLast(observedOffsetNs)
-        while (offsetsNs.size > requiredStableSamples) {
-            offsetsNs.removeFirst()
-        }
-        return isCalibrated
+        samples.addLast(Sample(imageTimestampNs, presentationTimestampNs))
+        while (samples.size > requiredStableSamples) samples.removeFirst()
+
+        calibratedModel = fitStableModel()
+        return calibratedModel != null
     }
 
-    /** Converts an ImageReader timestamp only after calibration is stable. */
+    /** Converts an ImageReader timestamp only after the current sample window is stable. */
     @Synchronized
     fun toPresentationTimeUs(imageTimestampNs: Long): Long? {
         require(imageTimestampNs >= 0L) { "Image timestamp must not be negative" }
-        if (!isCalibrated) return null
-
-        val presentationTimestampNs = try {
-            Math.subtractExact(imageTimestampNs, medianOffsetNs())
-        } catch (_: ArithmeticException) {
+        val model = calibratedModel ?: return null
+        val deltaNs = imageTimestampNs.toDouble() - model.anchorImageTimestampNs.toDouble()
+        val mappedNs = model.presentationTimeAtAnchorNs + deltaNs * model.scale
+        if (!mappedNs.isFinite() || mappedNs < 0.0 || mappedNs >= Long.MAX_VALUE.toDouble()) {
             return null
         }
-        if (presentationTimestampNs < 0L) return null
-
-        return presentationTimestampNs / NANOS_PER_MICROSECOND
+        return mappedNs.roundToLong() / NANOS_PER_MICROSECOND
     }
 
+    /** Drops all samples. Call after seek, stream replacement or a known clock discontinuity. */
     @Synchronized
     fun reset() {
-        offsetsNs.clear()
+        samples.clear()
+        calibratedModel = null
     }
 
-    private fun medianOffsetNs(): Long {
-        val sorted = offsetsNs.toList().sorted()
-        return sorted[sorted.size / 2]
-    }
+    private fun fitStableModel(): ClockModel? {
+        if (samples.size != requiredStableSamples) return null
 
-    private fun exceedsDrift(observed: Long, baseline: Long): Boolean {
-        val difference = try {
-            if (observed >= baseline) {
-                Math.subtractExact(observed, baseline)
-            } else {
-                Math.subtractExact(baseline, observed)
-            }
-        } catch (_: ArithmeticException) {
-            return true
+        val first = samples.peekFirst()
+        val points = samples.map { sample ->
+            val x = sample.imageTimestampNs.toDouble() - first.imageTimestampNs.toDouble()
+            val y = sample.presentationTimestampNs.toDouble() -
+                first.presentationTimestampNs.toDouble()
+            x to y
         }
-        return difference > maximumOffsetDriftNs
+
+        val meanX = points.sumOf { it.first } / points.size
+        val meanY = points.sumOf { it.second } / points.size
+        var covariance = 0.0
+        var variance = 0.0
+        points.forEach { (x, y) ->
+            val centeredX = x - meanX
+            covariance += centeredX * (y - meanY)
+            variance += centeredX * centeredX
+        }
+        if (variance <= 0.0) return null
+
+        val scale = covariance / variance
+        if (!scale.isFinite() || scale !in minimumClockScale..maximumClockScale) return null
+
+        val interceptFromFirst = meanY - scale * meanX
+        var maximumResidual = 0.0
+        points.forEach { (x, y) ->
+            val residual = abs(y - (interceptFromFirst + scale * x))
+            if (residual > maximumResidual) maximumResidual = residual
+        }
+        if (maximumResidual > maximumResidualNs.toDouble()) return null
+
+        return ClockModel(
+            anchorImageTimestampNs = first.imageTimestampNs,
+            presentationTimeAtAnchorNs =
+                first.presentationTimestampNs.toDouble() + interceptFromFirst,
+            scale = scale,
+            maximumResidualNs = maximumResidual
+        )
     }
 
     companion object {
         const val DEFAULT_REQUIRED_STABLE_SAMPLES = 5
-        const val DEFAULT_MAXIMUM_OFFSET_DRIFT_NS = 1_000_000L
+        const val DEFAULT_MAXIMUM_RESIDUAL_NS = 1_000_000L
+        const val DEFAULT_MINIMUM_CLOCK_SCALE = 0.05
+        const val DEFAULT_MAXIMUM_CLOCK_SCALE = 20.0
         private const val NANOS_PER_MICROSECOND = 1_000L
     }
 }
