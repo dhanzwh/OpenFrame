@@ -6,9 +6,12 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
 
 ## Pipeline contract
 
-    Media3 decoder / presentation timestamps
+    Media3 decoder / presentation timestamps + VideoFrameHandler
         |
-        | decoded-frame access: integration work, not yet implemented
+        v
+    PendingVideoFrameQueue (bounded handler lifetime; CI pending)
+        |
+        | decoded pixel/texture access: integration work, not yet implemented
         v
     FrameDescriptor + FrameBufferLease
         |
@@ -19,7 +22,7 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
     AdjacentFramePairAssembler
         |
         v
-    Interpolation backend contract (not implemented)
+    Interpolation backend contract (interface implemented; no production backend)
         |-- bypass / original-frame path
         |-- future GPU backend
         |-- future neural backend
@@ -59,6 +62,12 @@ BoundedFrameQueue is a thread-safe FIFO with a fixed capacity and two overflow p
 Accepted offers transfer lease responsibility to the queue. Rejected offers remain caller-owned. poll() transfers the oldest frame and its lease back to the caller. Frames must have strictly increasing presentation timestamps. clear() releases queued leases; timestamp history is preserved unless resetTimestamp is explicitly requested for a seek/discontinuity. close() is idempotent, releases queued leases and rejects later offers.
 
 Queue clear/close cleanup now attempts every lease release even when an earlier callback throws. The first failure is rethrown and later failures are attached as suppressed exceptions. Queue state is detached/closed before callbacks execute, preventing a failed callback from leaving stale queued entries or reopening a closed queue. Dedicated regression tests cover these cases. The regression tests, full unit-test suite, debug APK build, and artifact upload passed in [run 52328391792](https://github.com/dhanzwh/OpenFrame/actions/runs/52328391792).
+
+## Implemented: bounded Media3 frame-handler queue
+
+`PendingVideoFrameQueue` is a playback-thread-confined FIFO for Media3 `VideoSink.VideoFrameHandler` callbacks. It has a fixed capacity, preserves input order (including equal presentation timestamps), and rejects timestamp regressions. Every accepted handler is consumed by exactly one render, skip, flush or close operation. Handlers rejected because the queue is full, closed or out of order are skipped immediately so the renderer is not left holding an output buffer the queue cannot track. Flush and close detach pending entries before callbacks and attempt every skip even if an earlier callback throws. Timestamp ordering is preserved across ordinary flushes and can be reset explicitly after a seek/discontinuity. Unit tests cover FIFO rendering/skipping, duplicate timestamps, capacity rejection, timestamp regression, flush/reset, close idempotence and callback failure. CI is running for commit [c082c91](https://github.com/dhanzwh/OpenFrame/commit/c082c91e7d7e4102c09e7e4681465f62b3aacb09).
+
+This is a sink-lifecycle primitive only. It does not schedule release times, own a Surface, provide pixel access, or replace Media3's default sink.
 
 ## Implemented: adjacent-frame pair assembly
 

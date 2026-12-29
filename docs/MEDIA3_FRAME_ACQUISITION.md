@@ -26,6 +26,10 @@ The builder setter is public, but that does not make the internal default sink o
 
 A closer read of the exact 1.6.1 `DefaultVideoSink` implementation confirms the missing work is not just bookkeeping: it queues `VideoFrameHandler` instances in presentation order, feeds adjusted timestamps into `VideoFrameRenderControl`, and delegates release timing/readiness to `VideoFrameReleaseControl`. The latter is public but marked `@UnstableApi`; the former is package-private. The frame-render callback removes the matching handler and calls `render(renderTimeNs)` or `skip()`. The sink also drives first-frame/video-size notifications and frame metadata callbacks. This makes a direct-surface pass-through sink theoretically possible using the public release-control component, but OpenFrame must still implement its own frame-handler queue and stream bookkeeping, plus prove timestamp mapping, playback-speed handling, readiness, stream transitions, and ordered handler retirement. A hand-written `handler.render(System.nanoTime())` shortcut would bypass those guarantees and is not an acceptable prototype.
 
+## Implemented: bounded pending VideoSink handler queue
+
+`PendingVideoFrameQueue` is a bounded, playback-thread-confined FIFO for `VideoSink.VideoFrameHandler` callbacks. It preserves input order, permits equal timestamps, rejects regressions, and ensures accepted handlers are consumed by render/skip/flush/close while rejected handlers are skipped immediately. It is deliberately separate from the pixel/lease queue: a `VideoFrameHandler` controls decoder-output release but does not expose the decoded pixels. Unit tests and the debug APK build are pending in [run 52445407174](https://github.com/dhanzwh/OpenFrame/actions/runs/52445407174). This component is not yet a `VideoSink` implementation and is not connected to ExoPlayer.
+
 ## What VideoFrameProcessor actually exposes
 
 The public `VideoFrameProcessor` API is surface/texture-oriented:
