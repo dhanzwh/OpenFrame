@@ -64,6 +64,44 @@ class InterpolationOutput(
                 "expected $expectedTimestampsUs, got $actualTimestampsUs"
         }
     }
+
+    // Preserve the original data-class value API while snapshotting the input list.
+    operator fun component1(): Long = previousPresentationTimeUs
+    operator fun component2(): Long = currentPresentationTimeUs
+    operator fun component3(): Int = factor
+    operator fun component4(): List<LeasedFrame> = intermediateFrames
+
+    fun copy(
+        previousPresentationTimeUs: Long = this.previousPresentationTimeUs,
+        currentPresentationTimeUs: Long = this.currentPresentationTimeUs,
+        factor: Int = this.factor,
+        intermediateFrames: List<LeasedFrame> = this.intermediateFrames
+    ): InterpolationOutput = InterpolationOutput(
+        previousPresentationTimeUs,
+        currentPresentationTimeUs,
+        factor,
+        intermediateFrames
+    )
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is InterpolationOutput &&
+            previousPresentationTimeUs == other.previousPresentationTimeUs &&
+            currentPresentationTimeUs == other.currentPresentationTimeUs &&
+            factor == other.factor &&
+            intermediateFrames == other.intermediateFrames)
+
+    override fun hashCode(): Int {
+        var result = previousPresentationTimeUs.hashCode()
+        result = 31 * result + currentPresentationTimeUs.hashCode()
+        result = 31 * result + factor
+        result = 31 * result + intermediateFrames.hashCode()
+        return result
+    }
+
+    override fun toString(): String =
+        "InterpolationOutput(previousPresentationTimeUs=$previousPresentationTimeUs, " +
+            "currentPresentationTimeUs=$currentPresentationTimeUs, factor=$factor, " +
+            "intermediateFrames=$intermediateFrames)"
 }
 
 data class BackendCapability(

@@ -54,6 +54,24 @@ class InterpolationContractTest {
         }
     }
 
+    @Test
+    fun preservesDataClassValueSemanticsWithDefensiveSnapshots() {
+        val frames = listOf(outputFrame(13_333L, 1L), outputFrame(26_666L, 2L))
+        val output = InterpolationOutput(0L, 40_000L, 3, frames)
+        val copied = output.copy()
+
+        assertEquals(output, copied)
+        assertEquals(output.hashCode(), copied.hashCode())
+        assertEquals(0L, output.component1())
+        assertEquals(40_000L, output.component2())
+        assertEquals(3, output.component3())
+        assertEquals(frames, output.component4())
+        assertEquals(
+            "InterpolationOutput(previousPresentationTimeUs=0, currentPresentationTimeUs=40000, factor=3, intermediateFrames=$frames)",
+            output.toString()
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsIncorrectIntermediateFrameCount() {
         InterpolationOutput(0L, 40_000L, 3, listOf(outputFrame(20_000L, 1L)))
