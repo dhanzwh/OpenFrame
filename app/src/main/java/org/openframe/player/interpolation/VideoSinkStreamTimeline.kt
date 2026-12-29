@@ -49,31 +49,29 @@ internal class VideoSinkStreamTimeline {
         latestInputPresentationTimeUs = presentationTimeUs
     }
 
-    /**
-     * Applies only changes whose boundary is at or before this frame timestamp.
-     * Returns true when the output stream start position changed.
-     */
-    fun updateForFrame(presentationTimeUs: Long): VideoSinkTimelineUpdate {
+    /** Applies stream timing metadata before evaluating this frame's release action. */
+    fun updateStreamStartPositionForFrame(presentationTimeUs: Long): Boolean {
         val newStreamStartPositionUs =
             streamStartPositionsUs.pollFloor(presentationTimeUs)
-        val streamStartChanged = newStreamStartPositionUs != null &&
+        val changed = newStreamStartPositionUs != null &&
             newStreamStartPositionUs != outputStreamStartPositionUs
-        if (streamStartChanged) {
+        if (changed) {
             outputStreamStartPositionUs = checkNotNull(newStreamStartPositionUs)
         }
+        return changed
+    }
 
+    /** Applies a pending size event only when this frame is actually rendered. */
+    fun updateVideoSizeForRenderedFrame(presentationTimeUs: Long): VideoSize? {
         val newVideoSize = videoSizes.pollFloor(presentationTimeUs)
-        val videoSizeChanged = newVideoSize != null &&
+        if (newVideoSize != null &&
             newVideoSize != VideoSize.UNKNOWN &&
             newVideoSize != outputVideoSize
-        if (videoSizeChanged) {
-            outputVideoSize = checkNotNull(newVideoSize)
+        ) {
+            outputVideoSize = newVideoSize
+            return outputVideoSize
         }
-
-        return VideoSinkTimelineUpdate(
-            streamStartChanged = streamStartChanged,
-            videoSize = if (videoSizeChanged) outputVideoSize else null
-        )
+        return null
     }
 
     /**
@@ -110,7 +108,3 @@ internal class VideoSinkStreamTimeline {
     }
 }
 
-internal data class VideoSinkTimelineUpdate(
-    val streamStartChanged: Boolean,
-    val videoSize: VideoSize?
-)

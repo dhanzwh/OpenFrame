@@ -225,8 +225,9 @@ class PassThroughVideoSink(
         try {
             while (true) {
                 val nextFrame = pendingFrames.nextFrame ?: return
-                val timelineUpdate = timeline.updateForFrame(nextFrame.presentationTimeUs)
-                if (timelineUpdate.streamStartChanged) {
+                val streamStartChanged =
+                    timeline.updateStreamStartPositionForFrame(nextFrame.presentationTimeUs)
+                if (streamStartChanged) {
                     releaseControl.onProcessedStreamChange()
                 }
                 val action = releaseControl.getFrameReleaseAction(
@@ -259,7 +260,7 @@ class PassThroughVideoSink(
                                 releaseInfo.releaseTimeNs
                             }
 
-                        timelineUpdate.videoSize?.let { size ->
+                        timeline.updateVideoSizeForRenderedFrame(nextFrame.presentationTimeUs)?.let { size ->
                             outputFormat = Format.Builder()
                                 .setWidth(size.width)
                                 .setHeight(size.height)

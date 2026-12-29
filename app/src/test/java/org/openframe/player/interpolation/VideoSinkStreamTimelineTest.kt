@@ -16,26 +16,22 @@ class VideoSinkStreamTimelineTest {
 
         timeline.setStreamTimestampInfo(100L)
         timeline.onInputStreamChanged(1920, 1080)
-        val first = timeline.updateForFrame(0L)
-
-        assertTrue(first.streamStartChanged)
+        assertTrue(timeline.updateStreamStartPositionForFrame(0L))
         assertEquals(100L, timeline.outputStreamStartPositionUs)
-        assertEquals(VideoSize(1920, 1080), first.videoSize)
+        assertEquals(VideoSize(1920, 1080), timeline.updateVideoSizeForRenderedFrame(0L))
 
         timeline.onFrameAccepted(10L)
         timeline.setStreamTimestampInfo(500L)
         timeline.onInputStreamChanged(1280, 720)
 
-        val previousStreamFrame = timeline.updateForFrame(10L)
-        assertFalse(previousStreamFrame.streamStartChanged)
-        assertNull(previousStreamFrame.videoSize)
+        assertFalse(timeline.updateStreamStartPositionForFrame(10L))
+        assertNull(timeline.updateVideoSizeForRenderedFrame(10L))
         assertEquals(100L, timeline.outputStreamStartPositionUs)
         assertEquals(VideoSize(1920, 1080), timeline.outputVideoSize)
 
-        val newStreamFrame = timeline.updateForFrame(11L)
-        assertTrue(newStreamFrame.streamStartChanged)
+        assertTrue(timeline.updateStreamStartPositionForFrame(11L))
         assertEquals(500L, timeline.outputStreamStartPositionUs)
-        assertEquals(VideoSize(1280, 720), newStreamFrame.videoSize)
+        assertEquals(VideoSize(1280, 720), timeline.updateVideoSizeForRenderedFrame(11L))
     }
 
     @Test
@@ -43,17 +39,17 @@ class VideoSinkStreamTimelineTest {
         val timeline = VideoSinkStreamTimeline()
         timeline.setStreamTimestampInfo(100L)
         timeline.onInputStreamChanged(1920, 1080)
-        timeline.updateForFrame(0L)
+        timeline.updateStreamStartPositionForFrame(0L)
+        timeline.updateVideoSizeForRenderedFrame(0L)
 
         timeline.onFrameAccepted(500L)
         timeline.setStreamTimestampInfo(900L)
         timeline.onInputStreamChanged(640, 480)
         timeline.flush()
 
-        val afterSeek = timeline.updateForFrame(0L)
-        assertTrue(afterSeek.streamStartChanged)
+        assertTrue(timeline.updateStreamStartPositionForFrame(0L))
         assertEquals(900L, timeline.outputStreamStartPositionUs)
-        assertEquals(VideoSize(640, 480), afterSeek.videoSize)
+        assertEquals(VideoSize(640, 480), timeline.updateVideoSizeForRenderedFrame(0L))
         assertNull(timeline.latestInputPresentationTimeUs)
     }
 
@@ -61,14 +57,26 @@ class VideoSinkStreamTimelineTest {
     fun rendererDisableResetsVideoSizeForTheNextEnableCycle() {
         val timeline = VideoSinkStreamTimeline()
         timeline.onInputStreamChanged(1920, 1080)
-        assertEquals(VideoSize(1920, 1080), timeline.updateForFrame(0L).videoSize)
+        assertEquals(VideoSize(1920, 1080), timeline.updateVideoSizeForRenderedFrame(0L))
 
         timeline.onFrameAccepted(100L)
         timeline.onRendererDisabled()
         timeline.onInputStreamChanged(1920, 1080)
 
-        val firstFrameAfterReenable = timeline.updateForFrame(0L)
-        assertEquals(VideoSize(1920, 1080), firstFrameAfterReenable.videoSize)
+        assertEquals(VideoSize(1920, 1080), timeline.updateVideoSizeForRenderedFrame(0L))
+    }
+
+    @Test
+    fun skippedFrameDoesNotConsumePendingVideoSizeChange() {
+        val timeline = VideoSinkStreamTimeline()
+        timeline.onInputStreamChanged(1920, 1080)
+
+        // The release-control skip path updates stream timing but does not notify video size.
+        assertFalse(timeline.updateStreamStartPositionForFrame(0L))
+        assertEquals(VideoSize.UNKNOWN, timeline.outputVideoSize)
+
+        // The next frame that is actually rendered receives the pending size event.
+        assertEquals(VideoSize(1920, 1080), timeline.updateVideoSizeForRenderedFrame(1L))
     }
 
     @Test
@@ -78,8 +86,7 @@ class VideoSinkStreamTimelineTest {
         timeline.onInputStreamChanged(1920, 1080)
         timeline.onInputStreamChanged(1280, 720)
 
-        val update = timeline.updateForFrame(21L)
-        assertEquals(VideoSize(1280, 720), update.videoSize)
+        assertEquals(VideoSize(1280, 720), timeline.updateVideoSizeForRenderedFrame(21L))
         assertEquals(VideoSize(1280, 720), timeline.outputVideoSize)
     }
 }
