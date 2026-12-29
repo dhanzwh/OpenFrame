@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +46,9 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Format
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
@@ -68,12 +71,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, UnstableApi::class)
 @Composable
 private fun OpenFramePlayer() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var selectedVideo by remember { mutableStateOf<Uri?>(null) }
+    var selectedVideoUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedVideo = selectedVideoUri?.let(Uri::parse)
+    var mediaLoadRequestId by rememberSaveable { mutableStateOf(0) }
+    var restorePositionMs by rememberSaveable { mutableStateOf(0L) }
+    var restorePlayWhenReady by rememberSaveable { mutableStateOf(true) }
     var playbackState by remember { mutableStateOf("Idle") }
     var playbackError by remember { mutableStateOf<String?>(null) }
     var videoInfo by remember { mutableStateOf("Video: not loaded") }
@@ -82,6 +89,19 @@ private fun OpenFramePlayer() {
     var resumeAfterForeground by remember { mutableStateOf(false) }
 
     val player = remember(context) { ExoPlayer.Builder(context).build() }
+
+    fun updateVideoInfo(format: Format?, size: VideoSize) {
+        val width = if (size.width > 0) size.width else format?.width ?: 0
+        val height = if (size.height > 0) size.height else format?.height ?: 0
+        val dimensions = if (width > 0 && height > 0) "$width×$height" else "size unavailable"
+        val frameRate = format?.frameRate ?: -1f
+        val fps = if (frameRate > 0f && frameRate.isFinite()) {
+            " · ${"%.2f".format(frameRate)} fps"
+        } else {
+            ""
+        }
+        videoInfo = "Video: $dimensions$fps"
+    }
     val openVideo = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -92,7 +112,14 @@ private fun OpenFramePlayer() {
                 )
             }
             playbackError = null
-            selectedVideo = uri
+            playbackState = "Preparing"
+            videoInfo = "Video: not loaded"
+            audioTrackCount = 0
+            subtitleTrackCount = 0
+            restorePositionMs = 0L
+            restorePlayWhenReady = true
+            selectedVideoUri = uri.toString()
+            mediaLoadRequestId += 1
         }
     }
 
@@ -127,13 +154,11 @@ private fun OpenFramePlayer() {
                 val text = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
                 audioTrackCount = audio.sumOf { it.length }
                 subtitleTrackCount = text.sumOf { it.length }
-                val format = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
-                    ?.let { group -> (0 until group.length).firstNotNullOfOrNull { group.getTrackFormat(it) } }
-                videoInfo = format?.let {
-                    val size = if (it.width > 0 && it.height > 0) "${it.width}×${it.height}" else "size unavailable"
-                    val fps = if (it.frameRate > 0f) " · ${"%.2f".format(it.frameRate)} fps" else ""
-                    "Video: $size$fps"
-                } ?: "Video: metadata unavailable"
+                updateVideoInfo(player.videoFormat, player.videoSize)
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                updateVideoInfo(player.videoFormat, videoSize)
             }
         }
         player.addListener(listener)
@@ -146,11 +171,15 @@ private fun OpenFramePlayer() {
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP -> {
-                    resumeAfterForeground = player.isPlaying
-                    if (player.isPlaying) player.pause()
+                Lifecycle.Event.ON_PAUSE -> {
+                    // Capture state before Activity state saving so it survives recreation.
+                    restorePositionMs = player.currentPosition.coerceAtLeast(0L)
+                    restorePlayWhenReady = player.playWhenReady
+                    resumeAfterForeground = restorePlayWhenReady
+                    if (player.playWhenReady) player.pause()
                 }
-                Lifecycle.Event.ON_START -> {
+                Lifecycle.Event.ON_RESUME -> {
+                    // The same Player retains its position; a recreated Player restores it below.
                     if (resumeAfterForeground) {
                         player.play()
                         resumeAfterForeground = false
@@ -163,12 +192,18 @@ private fun OpenFramePlayer() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(selectedVideo) {
-        selectedVideo?.let { uri ->
-            player.setMediaItem(MediaItem.fromUri(uri))
+    LaunchedEffect(selectedVideoUri, mediaLoadRequestId, player) {
+        val uriString = selectedVideoUri
+        if (uriString == null) {
+            player.clearMediaItems()
+        } else {
+            player.setMediaItem(
+                MediaItem.fromUri(Uri.parse(uriString)),
+                restorePositionMs
+            )
             player.prepare()
-            player.playWhenReady = true
-        } ?: player.clearMediaItems()
+            player.playWhenReady = restorePlayWhenReady
+        }
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text("OpenFrame") }) }) { innerPadding ->
@@ -202,7 +237,12 @@ private fun OpenFramePlayer() {
                     Text(if (selectedVideo == null) "Open video" else "Choose video")
                 }
                 OutlinedButton(
-                    onClick = { player.pause(); player.seekTo(0) },
+                    onClick = {
+                        val shouldResume = player.playWhenReady
+                        restorePositionMs = 0L
+                        player.seekTo(0L)
+                        if (shouldResume) player.play() else player.pause()
+                    },
                     enabled = selectedVideo != null
                 ) { Text("Restart") }
             }
