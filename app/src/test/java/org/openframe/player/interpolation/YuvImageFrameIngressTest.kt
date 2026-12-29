@@ -3,6 +3,7 @@ package org.openframe.player.interpolation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class YuvImageFrameIngressTest {
@@ -46,6 +47,31 @@ class YuvImageFrameIngressTest {
         frameQueue = queue,
         metadataProvider = YuvImageFormatMetadataProvider { null }
     )
+
+    @Test
+    fun formatMetadataRejectsInvalidDimensionsAndRotation() {
+        assertThrows(IllegalArgumentException::class.java) {
+            YuvImageFormatMetadata(displayWidth = 0, displayHeight = 480)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            YuvImageFormatMetadata(displayWidth = 640, displayHeight = -1)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            YuvImageFormatMetadata(
+                displayWidth = 640,
+                displayHeight = 480,
+                rotationDegrees = 45
+            )
+        }
+        assertEquals(
+            90,
+            YuvImageFormatMetadata(
+                displayWidth = 640,
+                displayHeight = 480,
+                rotationDegrees = 90
+            ).rotationDegrees
+        )
+    }
 
     @Test
     fun acceptedOfferTransfersLeaseToFrameQueue() {
