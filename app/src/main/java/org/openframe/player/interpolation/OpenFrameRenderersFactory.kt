@@ -46,14 +46,12 @@ class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(cont
     }
 
     private fun createOwnedSink(context: Context, allowedJoiningTimeMs: Long): PassThroughVideoSink =
-        PassThroughVideoSink(
-            context = context,
-            allowedJoiningTimeMs = allowedJoiningTimeMs
-        ).also { sink ->
-            synchronized(ownedSinks) {
-                check(!sinksReleased) { "Renderer factory has already released its sinks" }
-                ownedSinks.add(sink)
-            }
+        synchronized(ownedSinks) {
+            check(!sinksReleased) { "Renderer factory has already released its sinks" }
+            PassThroughVideoSink(
+                context = context,
+                allowedJoiningTimeMs = allowedJoiningTimeMs
+            ).also { ownedSinks.add(it) }
         }
 
 
