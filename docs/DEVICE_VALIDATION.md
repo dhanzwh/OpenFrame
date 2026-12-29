@@ -42,6 +42,22 @@ For each failure, record:
 
 Do not upload copyrighted media samples or personal files to the issue. A short description of the media format is enough.
 
+## Phase 2 experimental sink validation (not yet performed)
+
+Do not enable `OpenFrameRenderersFactory` in the normal app until this checklist has been run on a physical Android device. The current CI build validates compilation and pure Kotlin tests only.
+
+- [ ] Start and stop playback repeatedly with the opt-in factory.
+- [ ] Change output surfaces, including background/foreground transitions.
+- [ ] Seek forward/backward and seek repeatedly while buffering.
+- [ ] Verify playback readiness does not stall when the bounded sink queue is full.
+- [ ] Verify audio/video synchronization and no persistent frame pacing regression.
+- [ ] Test end-of-stream, stream transitions and local files with format changes.
+- [ ] Test decoder fallback and at least one unsupported/corrupt input.
+- [ ] Confirm DRM-protected content fails safely or remains on the stock renderer.
+- [ ] Check that no output buffers remain retained after flush, release or app backgrounding.
+
+Record device model, Android build, Media3 version, codec and reproducible steps with results.
+
 ## Validation boundary
 
 CI compilation proves that the debug variant builds and packages. It does not prove that every codec, track-selection path or lifecycle transition works at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.

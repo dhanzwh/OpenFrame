@@ -8,17 +8,23 @@
        |
     AndroidX Media3 ExoPlayer
        |
+    Default Media3 renderer
+       |
     Android MediaCodec (hardware decoder when supported)
        |
     Android audio/video output
 
-The standard Media3 renderer remains authoritative.
+The normal app player still uses Media3's default renderer. The experimental `OpenFrameRenderersFactory` is opt-in and is not connected to the app's player.
 
 ## Phase 2 target pipeline
 
-    Media3 decoder / presentation timestamps
+    Media3 decoder / presentation timestamps + VideoFrameHandler
        |
-       | decoded-frame access (not implemented)
+       v
+    PendingVideoFrameQueue (implemented, bounded)
+       |
+       | custom sink prototype controls original-frame release
+       | decoded pixel/texture access is not implemented
        v
     FrameDescriptor + FrameBufferLease
        |
@@ -29,7 +35,7 @@ The standard Media3 renderer remains authoritative.
     AdjacentFramePairAssembler
        |
        v
-    Interpolation backend contract (not implemented)
+    Interpolation backend contract (implemented interface; no production backend)
        |-- bypass / original-frame path
        |-- future GPU backend
        |-- future neural backend
@@ -37,7 +43,7 @@ The standard Media3 renderer remains authoritative.
        v
     Output scheduler / renderer (not implemented)
 
-This is a target architecture, not a claim that decoded frames are currently exposed or processed by OpenFrame. A normal ExoPlayer Player.Listener provides playback events and track information, not decoded pixel buffers.
+This is a target architecture, not a claim that decoded pixels are currently exposed or processed by OpenFrame. A normal ExoPlayer Player.Listener provides playback events and track information, not decoded pixel buffers. The experimental pass-through sink only controls when Media3 releases original decoder output frames to the same display surface.
 
 ## Timing, metadata and ownership primitives
 
@@ -51,15 +57,17 @@ FrameBufferLease documents the lifetime boundary for decoder-borrowed versus pip
 
 BoundedFrameQueue is a thread-safe, fixed-capacity FIFO. DROP_OLDEST releases the evicted lease to keep fresh frames; REJECT_NEWEST leaves the incoming lease with the caller. Successful offer transfers lease responsibility to the queue, poll transfers it back, and clear/close release any queued leases. Presentation timestamps must be strictly increasing. A seek or stream discontinuity requires an explicit timestamp reset.
 
-AdjacentFramePairAssembler turns A, B, C into overlapping pairs (A,B) and (B,C). It retains one assembler-owned token for the newest frame and gives each pair independent retained tokens. Pair close releases those tokens; assembler reset/close releases its held source frame. The assembler is single-thread confined and rejects non-retainable leases rather than risking premature release. It does not yet acquire frames from Media3.
+AdjacentFramePairAssembler turns A, B, C into overlapping pairs (A,B) and (B,C). It retains one assembler-owned token for the newest frame and gives each pair independent retained tokens. Pair close releases those tokens exactly once, including concurrent close calls; assembler reset/close releases its held source frame. The assembler is single-thread confined and rejects non-retainable leases rather than risking premature release. It does not yet acquire frames from Media3.
 
 ## Media3 integration investigation
+
+`PendingVideoFrameQueue` retains `VideoSink.VideoFrameHandler` callbacks in input order and obeys the renderer's retry ownership contract when full. `PassThroughVideoSink` uses the public `VideoFrameReleaseControl` to schedule the original frames. `OpenFrameRenderersFactory` replaces the primary MediaCodec renderer through `DefaultRenderersFactory.buildVideoRenderers(...)` and supplies a matching secondary renderer if pre-warming is enabled. These prototypes compile and pass CI, but are not device-validated or connected to the normal player.
 
 The current candidate paths and their trade-offs are recorded in [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md). In particular, VideoFrameProcessor exposes surface/texture input and output scheduling, not a generic CPU-readable decoded-buffer callback. Treat it as a possible GPU processing stage, not as a solved frame-acquisition or frame-insertion mechanism.
 
 
 
-The app currently uses Media3 1.6.1. Its release notes state that MediaCodecVideoRenderer can use a custom VideoFrameProcessor.Factory. This is a candidate for per-frame shader processing, but should not be confused with a complete frame-interpolation path.
+The app currently uses Media3 1.6.1. A custom `VideoSink` can be injected through an opt-in `DefaultRenderersFactory` override, but a custom `VideoFrameProcessor.Factory` cannot be injected directly into the stock renderer through a public application-level provider in this version. This distinction matters: the sink prototype is a pass-through scheduling experiment, not a GPU processing or interpolation path.
 
 ExoPlayer's documented video-effects path is constrained to the default MediaCodecVideoRenderer, does not support effects that update frame timestamps, and does not support DRM-protected content. It can therefore support a future cadence-preserving effects mode, but cannot alone establish arbitrary intermediate-frame insertion. The project must prototype and compare a custom renderer/video-sink approach with a separately controlled decode/output path before selecting an architecture.
 

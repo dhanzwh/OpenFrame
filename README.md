@@ -4,8 +4,8 @@
 
 OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad is an optional test device, not a required target for Phase 1 completion.
 
-> **Status:** Early development · Phase 1: player foundation  
-> OpenFrame does not yet implement frame interpolation and is not a production-ready player.
+> **Status:** Early development · Phase 2: interpolation foundation  
+> The timing, metadata, ownership and asynchronous backend contracts are in place. An opt-in Media3 pass-through `VideoSink` and renderer-factory prototype compile in CI, but decoded pixels are not exposed to an interpolation backend and no intermediate frames are generated. The normal app player still uses Media3's default renderer.
 
 ## Goals
 
@@ -18,21 +18,24 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 ## Roadmap
 
 ### Phase 1 — Player foundation
-- [x] Android project scaffold and development documentation.
-- [x] Material 3 system light/dark theme baseline.
-- [x] Media3 playback dependencies.
-- [x] Local media selection and playback (implementation; runtime validation recommended).
-- [x] Playback controls and seeking (Media3 controller).
-- [x] Audio/subtitle track selection.
-- [x] Basic playback diagnostics (state, video dimensions/frame rate, track counts).
+- [x] Android project scaffold, Material 3 UI and Media3 playback.
+- [x] Local media selection, playback controls, seeking and track selection.
+- [x] Playback lifecycle handling and basic diagnostics.
 - [x] GitHub Actions debug-build workflow.
 - [ ] Optional physical-device runtime smoke test.
 
+### Phase 2 — Interpolation foundation (in progress)
+- [x] Timestamp planner, frame metadata and colour/HDR descriptors.
+- [x] Bounded decoded-frame queue, shared lease and adjacent-pair assembly.
+- [x] Asynchronous backend contract and bounded metrics primitives.
+- [x] Bounded Media3 frame-handler queue and pass-through sink prototype.
+- [x] Opt-in renderer factory using Media3's protected renderer extension point.
+- [ ] Hardware validation of surface lifecycle, seeking, readiness and A/V synchronization.
+- [ ] Prove decoded pixel/texture access and a safe intermediate-frame output path.
+
 ### Later phases
-1. Interpolation foundation: decoded-frame boundary, timestamps, buffers and renderer integration.
-2. GPU interpolation: motion estimation and intermediate-frame synthesis.
-3. Performance: asynchronous processing, adaptive quality and thermal-aware fallback.
-4. Neural interpolation: evaluate RIFE/NCNN Vulkan and other compatible models.
+3. Classical GPU interpolation: motion estimation and intermediate-frame synthesis.
+4. Neural interpolation: evaluate model/runtime options and license obligations.
 5. Advanced playback: higher refresh rates, HDR-aware processing and experimental codec motion vectors.
 
 See [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md) and [optional runtime-validation checklist](docs/DEVICE_VALIDATION.md).
