@@ -31,7 +31,7 @@ class ImageFrameTimestampAssociationQueue(
         get() = synchronized(lock) { pendingPresentationTimesUs.size }
 
     val isCalibrated: Boolean
-        get() = timestampMapper.isCalibrated
+        get() = synchronized(lock) { timestampMapper.isCalibrated }
 
     /**
      * Reserves one output frame before calling its VideoFrameHandler.render().
@@ -57,14 +57,13 @@ class ImageFrameTimestampAssociationQueue(
      * Pairs the oldest reserved PTS with the next acquired Image timestamp.
      * Unmatched images are never fed into the clock calibration.
      */
-    fun associateImage(imageTimestampNs: Long): ImageFrameAssociationResult {
+    fun associateImage(imageTimestampNs: Long): ImageFrameAssociationResult = synchronized(lock) {
         require(imageTimestampNs >= 0L) { "Image timestamp must not be negative" }
+        if (pendingPresentationTimesUs.isEmpty()) {
+            return@synchronized ImageFrameAssociationResult.UnmatchedImage
+        }
 
-        val presentationTimeUs = synchronized(lock) {
-            if (pendingPresentationTimesUs.isEmpty()) null
-            else pendingPresentationTimesUs.removeFirst()
-        } ?: return ImageFrameAssociationResult.UnmatchedImage
-
+        val presentationTimeUs = pendingPresentationTimesUs.removeFirst()
         val calibratedBefore = timestampMapper.isCalibrated
         val calibratedAfter = timestampMapper.observeMatchedSample(
             imageTimestampNs = imageTimestampNs,
@@ -72,7 +71,7 @@ class ImageFrameTimestampAssociationQueue(
         )
         val mappedPresentationTimeUs = timestampMapper.toPresentationTimeUs(imageTimestampNs)
 
-        return ImageFrameAssociationResult.Matched(
+        ImageFrameAssociationResult.Matched(
             presentationTimeUs = presentationTimeUs,
             imageTimestampNs = imageTimestampNs,
             mappedPresentationTimeUs = mappedPresentationTimeUs,
@@ -89,8 +88,8 @@ class ImageFrameTimestampAssociationQueue(
         synchronized(lock) {
             pendingPresentationTimesUs.clear()
             lastReservedPresentationTimeUs = null
+            timestampMapper.reset()
         }
-        timestampMapper.reset()
     }
 }
 
