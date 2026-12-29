@@ -69,7 +69,7 @@ class BoundedFrameQueueTest {
             queue.offer(third)
         )
 
-        assertEquals(1, firstReleaseAttempts)
+        assertEquals(1, firstLease.releaseCount)
         assertEquals(20L, queue.poll()?.descriptor?.presentationTimeUs)
         assertEquals(30L, queue.poll()?.descriptor?.presentationTimeUs)
     }
@@ -133,7 +133,7 @@ class BoundedFrameQueueTest {
         }
 
         assertTrue(failure.cause is AssertionError)
-        assertEquals(1, firstLease.releaseCount)
+        assertEquals(1, firstReleaseAttempts)
         assertEquals(0, secondLease.releaseCount)
         assertEquals(second, queue.poll())
     }
