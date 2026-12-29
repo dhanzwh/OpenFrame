@@ -81,7 +81,7 @@ AdjacentFramePairAssembler converts a sequence A, B, C into overlapping pairs (A
 
 The assembler accepts only retainable leases, rejects non-monotonic timestamps without taking ownership, and releases its held frame on reset/close. Reset clears its internal held-frame reference before invoking the lease callback, so a callback exception cannot leave stale assembler state. FramePair.close uses an atomic closed-state transition, so concurrent close calls release each retained token exactly once. It attempts both releases even if the first callback throws, then rethrows the failure (preserving any second failure as suppressed). The exception-path coverage passed in [run 52325924461](https://github.com/dhanzwh/OpenFrame/actions/runs/52325924461); the concurrent-close regression and APK build passed in [run 52446310249](https://github.com/dhanzwh/OpenFrame/actions/runs/52446310249). It is intentionally single-thread confined; callers should run it on one processing thread. A FramePair is caller-owned and must be closed after processing.
 
-This is pair/lifetime infrastructure only. No decoder integration or pixel processing is connected yet.
+This is pair/lifetime infrastructure only. No raw pixel acquisition or pixel processing is connected yet; the VideoSink prototype controls release of original decoder output frames but does not expose their pixels.
 
 ## Media3 acquisition investigation
 
@@ -96,7 +96,7 @@ There are two distinct integration problems:
 1. **Per-frame processing:** Media3's ExoPlayer video-effects path uses the default MediaCodecVideoRenderer and a VideoFrameProcessor pipeline. It is a plausible route for shader-based effects that preserve the existing frame cadence.
 2. **Frame insertion:** interpolation must produce additional output presentation times and coordinate them with playback. ExoPlayer's documented video-effects path does not support effects that update frame timestamps, and it is limited to the default renderer and non-DRM playback. Therefore it is not, by itself, a complete frame-interpolation solution.
 
-Media3 1.6.1 exposes `MediaCodecVideoRenderer.Builder.setVideoSink(VideoSink)`, but the associated `VideoSinkProvider` is package-private and `PlaybackVideoGraphWrapper` is library-group restricted. The app therefore cannot safely copy a newer-version custom factory injection example into 1.6.1. The next viable prototype is a pass-through custom `VideoSink` using the public interface, or a separately evaluated Media3 upgrade.
+Media3 1.6.1 exposes `MediaCodecVideoRenderer.Builder.setVideoSink(VideoSink)`, and `DefaultRenderersFactory.buildVideoRenderers(...)` is a protected application override point. The opt-in `OpenFrameRenderersFactory` and `PassThroughVideoSink` now compile and pass CI, but remain unconnected to the main player pending device validation. The public `VideoFrameProcessor.Factory` injection seam is still unavailable in the stock 1.6.1 renderer. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the remaining pixel-acquisition and processing options.
 
 References:
 - [Media3 1.6.1 release notes](https://github.com/androidx/media/blob/release/RELEASENOTES.md#161-2025-04-14)
