@@ -53,7 +53,8 @@ The ImageReader source currently exists as an isolated component and is not conn
 - [ ] The decoder accepts the YUV_420_888 ImageReader surface at the tested resolution.
 - [ ] Acquired images report expected dimensions, crop rectangle, three planes, row strides and pixel strides.
 - [ ] ImageReader timestamps can be paired with VideoFrameHandler PTS without missing, duplicate or reordered frames.
-- [ ] ImageTimestampMapper reaches stable calibration and stays within a measured drift tolerance over a sustained sample window.
+- [ ] ImageFrameTimestampAssociationQueue pairs every acquired Image with the expected frame PTS without unmatched or shifted frames.
+- [ ] ImageTimestampMapper reaches a stable affine fit at 1x and at another playback speed, and resets cleanly after rate changes/seek.
 - [ ] Every acquired image is closed exactly once and acquiredImageCount returns to zero after draining/closing.
 - [ ] Holding maxImages images produces observable backpressure, and closing one image allows acquisition to continue.
 - [ ] Seek, stream change, flush, format change and source close do not leak images or deadlock the decoder.
