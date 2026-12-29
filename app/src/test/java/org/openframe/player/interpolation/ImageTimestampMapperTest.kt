@@ -71,7 +71,7 @@ class ImageTimestampMapperTest {
         var calibrated = false
         repeat(8) { index ->
             val imageNs = imageStartNs + (4L + index) * 40_000_000L
-            val lastBeforeRateChangePtsNs = imageStartNs + 2_000_000L + 3L * 40_000_000L
+            val lastBeforeRateChangePtsNs = imageStartNs + 2_000_000L + 2L * 40_000_000L
             val firstAfterRateChangePtsNs = lastBeforeRateChangePtsNs + 80_000_000L
             val ptsNs = firstAfterRateChangePtsNs + index * 80_000_000L
             calibrated = mapper.observeMatchedSample(imageNs, ptsNs / 1_000L)

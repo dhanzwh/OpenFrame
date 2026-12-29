@@ -118,8 +118,8 @@ class ImageFrameTimestampAssociationQueueTest {
         }
         assertTrue(queue.isCalibrated)
 
-        val imageNs = 1_120_000_000L + 40_000_000L
-        val ptsUs = (1_000_000_000L + 2_000_000L + 3L * 80_000_000L) / 1_000L
+        val imageNs = 1_120_000_000L
+        val ptsUs = (1_000_000_000L + 2_000_000L + 2L * 40_000_000L + 80_000_000L) / 1_000L
         queue.reserveForRenderedFrame(ptsUs)
         val result = queue.associateImage(imageNs) as ImageFrameAssociationResult.Matched
 
