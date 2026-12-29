@@ -151,6 +151,33 @@ class PendingVideoFrameQueueTest {
     }
 
     @Test
+    fun renderCallbackFailureDoesNotPutTheFrameBackInTheQueue() {
+        val events = mutableListOf<String>()
+        val queue = PendingVideoFrameQueue(capacity = 2)
+        val throwing = object : VideoSink.VideoFrameHandler {
+            override fun render(renderTimestampNs: Long) {
+                events += "render:throwing"
+                throw IllegalStateException("synthetic render failure")
+            }
+
+            override fun skip() {
+                events += "skip:throwing"
+            }
+        }
+
+        queue.offer(10L, throwing)
+        queue.offer(20L, RecordingHandler(events, "next"))
+
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            queue.renderNext(100L)
+        }
+
+        assertEquals(1, queue.size)
+        assertEquals(20L, queue.skipNext())
+        assertEquals(listOf("render:throwing", "skip:next"), events)
+    }
+
+    @Test
     fun closeRemainsClosedWhenASkipCallbackThrows() {
         val events = mutableListOf<String>()
         val queue = PendingVideoFrameQueue(capacity = 2)
