@@ -22,6 +22,7 @@ import java.util.Collections
 class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
 
     private val ownedSinks = Collections.synchronizedList(mutableListOf<PassThroughVideoSink>())
+    private var sinksReleased = false
 
     /**
      * Releases custom sinks created by this factory. Call only after the owning ExoPlayer
@@ -29,6 +30,8 @@ class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(cont
      */
     fun releaseOwnedSinks() {
         val sinks = synchronized(ownedSinks) {
+            if (sinksReleased) return
+            sinksReleased = true
             ownedSinks.toList().also { ownedSinks.clear() }
         }
         var failure: Throwable? = null
@@ -46,7 +49,12 @@ class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(cont
         PassThroughVideoSink(
             context = context,
             allowedJoiningTimeMs = allowedJoiningTimeMs
-        ).also { sink -> synchronized(ownedSinks) { ownedSinks.add(sink) } }
+        ).also { sink ->
+            synchronized(ownedSinks) {
+                check(!sinksReleased) { "Renderer factory has already released its sinks" }
+                ownedSinks.add(sink)
+            }
+        }
 
 
     override fun buildVideoRenderers(
