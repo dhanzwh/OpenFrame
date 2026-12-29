@@ -260,7 +260,7 @@ private fun OpenFramePlayer() {
                 ) { Text("Audio ($audioTrackCount)") }
                 OutlinedButton(
                     onClick = { showTrackDialog(context, player, C.TRACK_TYPE_TEXT, "Subtitles") },
-                    enabled = selectedVideo != null,
+                    enabled = selectedVideo != null && subtitleTrackCount > 0,
                     modifier = Modifier.weight(1f)
                 ) { Text("Subtitles ($subtitleTrackCount)") }
             }
