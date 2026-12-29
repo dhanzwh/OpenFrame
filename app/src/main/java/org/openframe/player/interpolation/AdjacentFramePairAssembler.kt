@@ -28,7 +28,7 @@ class FramePair internal constructor(
 
     val currentBufferLease: RetainableFrameBufferLease
         get() {
-            check(!closed) { "Frame pair is closed" }
+            check(!closed.get()) { "Frame pair is closed" }
             return currentLease
         }
 
