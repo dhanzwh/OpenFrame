@@ -71,7 +71,7 @@ This is a sink-lifecycle primitive only. It does not schedule release times, own
 
 ## Implemented: stream metadata timeline
 
-`VideoSinkStreamTimeline` associates stream-start and video-size changes with the first frame they affect. This prevents a new stream's timing metadata or dimensions from being applied to older frames that are still queued. It preserves the latest pending event across flush/seek by rebasing it to timestamp zero. Unit tests cover event boundaries, coalesced format changes and lower-timestamp seeks; tests and debug APK build passed in [run 52446848788](https://github.com/dhanzwh/OpenFrame/actions/runs/52446848788).
+`VideoSinkStreamTimeline` associates stream-start and video-size changes with the first frame they affect. Stream-start changes are applied before release decisions; video-size events are consumed only when a frame is actually rendered, so a skipped frame cannot swallow a pending size notification. It preserves pending events across flush/seek by rebasing them to timestamp zero and resets size state across renderer disable/re-enable. Unit tests cover event boundaries, coalesced format changes, skipped frames and lower-timestamp seeks; the initial timeline tests passed in [run 52446848788](https://github.com/dhanzwh/OpenFrame/actions/runs/52446848788), and renderer-disable reset tests passed in [run 52448184816](https://github.com/dhanzwh/OpenFrame/actions/runs/52448184816).
 
 ## Implemented: experimental pass-through sink prototype
 
