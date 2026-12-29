@@ -17,6 +17,10 @@ data class YuvImageFormatMetadata(
 }
 
 fun interface YuvImageFormatMetadataProvider {
+    /**
+     * Called on the ImageReader callback thread while ingress ordering is serialized.
+     * Implementations must be fast and thread-safe, and must not update UI directly.
+     */
     fun metadataFor(presentationTimeUs: Long): YuvImageFormatMetadata?
 }
 
@@ -42,6 +46,10 @@ class YuvImageFrameIngress(
 ) {
     private val lock = Any()
 
+    /** Reserve a frame's PTS immediately before the matching VideoFrameHandler.render(). */
+    fun reserveForRenderedFrame(presentationTimeUs: Long): ImageFrameReservationResult =
+        synchronized(lock) { associations.reserveForRenderedFrame(presentationTimeUs) }
+
     /**
      * Consumes an acquired ImageReader frame on every path. The matching PTS comes from
      * the FIFO reservation; the affine clock mapping is retained as diagnostic evidence.
@@ -49,7 +57,7 @@ class YuvImageFrameIngress(
     fun onImage(frame: AcquiredImageFrame): YuvImageIngressResult = synchronized(lock) {
         val association = try {
             associations.associateImage(frame.timestampNs)
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             return failAndRelease(frame, error)
         }
 
@@ -59,7 +67,7 @@ class YuvImageFrameIngress(
 
         val metadata = try {
             metadataProvider.metadataFor(association.presentationTimeUs)
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             return failAndRelease(frame, error)
         } ?: return releaseAndReturn(frame, YuvImageIngressResult.MissingFormatMetadata)
 
@@ -72,7 +80,7 @@ class YuvImageFrameIngress(
                 rotationDegrees = metadata.rotationDegrees,
                 colorInfo = metadata.colorInfo
             )
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             return failAndRelease(frame, error)
         }
 
@@ -138,7 +146,7 @@ class YuvImageFrameIngress(
                 imageTimestampNs = imageTimestampNs,
                 mappedPresentationTimeUs = mappedPresentationTimeUs
             )
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             // Other offer failures happen before the queue can transfer ownership.
             failAndRelease(frame.bufferLease, error)
         }
@@ -152,7 +160,7 @@ class YuvImageFrameIngress(
 
     private fun failAndRelease(
         lease: FrameBufferLease,
-        error: Exception
+        error: Throwable
     ): YuvImageIngressResult {
         try {
             lease.release()
@@ -169,7 +177,7 @@ class YuvImageFrameIngress(
         return try {
             lease.release()
             result
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             YuvImageIngressResult.Failed(error)
         }
     }

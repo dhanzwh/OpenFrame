@@ -161,6 +161,28 @@ class YuvImageFrameIngressTest {
     }
 
     @Test
+    fun reservationAndResetUseIngressSerializedEntryPoints() {
+        val queue = BoundedFrameQueue(capacity = 2)
+        val ingress = ingress(queue)
+
+        assertEquals(
+            ImageFrameReservationResult.Accepted,
+            ingress.reserveForRenderedFrame(100L)
+        )
+        assertEquals(
+            ImageFrameReservationResult.Accepted,
+            ingress.reserveForRenderedFrame(200L)
+        )
+
+        ingress.reset()
+
+        assertEquals(
+            ImageFrameReservationResult.Accepted,
+            ingress.reserveForRenderedFrame(10L)
+        )
+    }
+
+    @Test
     fun helperDoesNotReleaseFrameWhenQueueAlreadyOwnsIt() {
         val queue = BoundedFrameQueue(capacity = 2)
         val ingress = ingress(queue)
