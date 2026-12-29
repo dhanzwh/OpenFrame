@@ -22,7 +22,7 @@ The public interface is marked `@UnstableApi` and is not a small frame callback.
 
 The stock `DefaultVideoSink` is package-private. In 1.6.1 it uses `VideoFrameReleaseControl` and `VideoFrameRenderControl` for release scheduling and frame timing, and its input/output surfaces are the same. `VideoFrameReleaseControl` is a public `@UnstableApi` class with a public constructor and frame-release decision API; `VideoFrameRenderControl` is package-private. Consequently, an app-level custom sink cannot simply delegate to or wrap the stock implementation, but it may be able to reuse the public release-control component while implementing its own ordered frame-handler queue and stream bookkeeping. A real pass-through prototype must prove that composition and its surface lifecycle. Calling `VideoFrameHandler.render` immediately is not sufficient evidence of correct A/V synchronization, readiness, or frame pacing.
 
-The builder setter is public, but that does not make the internal default sink or its scheduling primitives public. Keep this distinction explicit in the prototype design.
+The builder setter is public, and the protected `DefaultRenderersFactory.buildVideoRenderers(...)` method supplies the application-level seam to use it. That still does not make the internal default sink or `VideoFrameRenderControl` public. Keep this distinction explicit in the prototype design.
 
 A closer read of the exact 1.6.1 `DefaultVideoSink` implementation confirms the missing work is not just bookkeeping: it queues `VideoFrameHandler` instances in presentation order, feeds adjusted timestamps into `VideoFrameRenderControl`, and delegates release timing/readiness to `VideoFrameReleaseControl`. The latter is public but marked `@UnstableApi`; the former is package-private. The frame-render callback removes the matching handler and calls `render(renderTimeNs)` or `skip()`. The sink also drives first-frame/video-size notifications and frame metadata callbacks. This makes a direct-surface pass-through sink theoretically possible using the public release-control component, but OpenFrame must still implement its own frame-handler queue and stream bookkeeping, plus prove timestamp mapping, playback-speed handling, readiness, stream transitions, and ordered handler retirement. A hand-written `handler.render(System.nanoTime())` shortcut would bypass those guarantees and is not an acceptable prototype.
 
@@ -63,7 +63,7 @@ The adapter's unit tests, debug APK build and artifact upload passed in [run 523
 - The public sink interface does not hand out decoded pixels. A GPU processor would still require a safe surface/texture route and explicit lifecycle/fence rules.
 - The default `VideoSink` implementation is package-private, so it cannot be wrapped directly from the app.
 
-**Assessment:** this is the best next 1.6.1 prototype, but it must begin as a pass-through sink with tests for lifecycle and scheduling. Do not route the main player through it until it can preserve ordinary playback.
+**Assessment:** this is the best next 1.6.1 prototype. The renderer factory injection seam is verified; the remaining work is a correct pass-through sink with tests for lifecycle and scheduling. Do not route the main player through it until it can preserve ordinary playback.
 
 ### B. Upgrade Media3 and use a public compositing sink provider if available
 
@@ -92,12 +92,14 @@ The adapter's unit tests, debug APK build and artifact upload passed in [run 523
 
 ## Next prototype acceptance criteria
 
-1. Implement a pass-through `VideoSink` that renders the decoder's original frames without changing their presentation times.
-2. Test initialize, renderer enable/start/stop/disable, flush, stream change, surface set/clear, end-of-stream and release.
-3. Confirm `isReady`, `render` and wakeup behavior do not stall ExoPlayer.
-4. Integrate the observing listener only when a supported VideoFrameProcessor factory route exists.
-5. Measure input-to-output latency and confirm no frame is retained beyond its valid lifetime.
-6. Only then test GPU-resident processing and whether the processing graph can produce additional frames with controlled timestamps.
+1. Implement a custom `DefaultRenderersFactory` that overrides `buildVideoRenderers(...)` and injects a pass-through `VideoSink` through `MediaCodecVideoRenderer.Builder.setVideoSink(...)`.
+2. Implement a pass-through `VideoSink` that renders the decoder's original frames without changing their presentation times.
+3. Test initialize, renderer enable/start/stop/disable, flush, stream change, surface set/clear, end-of-stream and release.
+4. Confirm `isReady`, `render` and wakeup behavior do not stall ExoPlayer.
+5. If pre-warming is enabled, provide a matching `buildSecondaryVideoRenderer(...)` implementation.
+6. Integrate the observing listener only when a supported VideoFrameProcessor factory route exists.
+7. Measure input-to-output latency and confirm no frame is retained beyond its valid lifetime.
+8. Only then test GPU-resident processing and whether the processing graph can produce additional frames with controlled timestamps.
 
 ## Acceptance criteria before choosing an architecture
 
