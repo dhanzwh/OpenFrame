@@ -46,7 +46,8 @@ class FramePair internal constructor(
             if (releaseFailure == null) {
                 releaseFailure = error
             } else {
-                releaseFailure.addSuppressed(error)
+                val firstFailure = releaseFailure
+                if (firstFailure !== error) firstFailure.addSuppressed(error)
             }
         }
         releaseFailure?.let { throw it }
