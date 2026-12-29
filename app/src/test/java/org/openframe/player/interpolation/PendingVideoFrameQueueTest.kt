@@ -195,6 +195,22 @@ class PendingVideoFrameQueueTest {
     }
 
     @Test
+    fun closeAndDiscardDoesNotInvokeHandlersAfterRendererTeardown() {
+        val events = mutableListOf<String>()
+        val queue = PendingVideoFrameQueue(capacity = 2)
+
+        queue.offer(10L, RecordingHandler(events, "pending"))
+        assertEquals(1, queue.closeAndDiscard())
+        assertEquals(0, queue.closeAndDiscard())
+        assertTrue(queue.isClosed)
+        assertEquals(emptyList<String>(), events)
+        assertEquals(
+            PendingVideoFrameOfferResult.RejectedClosed,
+            queue.offer(20L, RecordingHandler(events, "after-close"))
+        )
+    }
+
+    @Test
     fun closeRemainsClosedWhenASkipCallbackThrows() {
         val events = mutableListOf<String>()
         val queue = PendingVideoFrameQueue(capacity = 2)

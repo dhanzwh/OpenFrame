@@ -105,6 +105,16 @@ class PendingVideoFrameQueue(
     }
 
     /**
+     * Closes the queue and skips every frame still owned. Idempotent, including when a
+     * handler callback throws.
+     */
+    fun closeAndDiscard(): Int {
+        if (closed) return 0
+        closed = true
+        return discardAll()
+    }
+
+    /**
      * Closes the queue before callbacks run, then skips every frame still owned.
      * Idempotent, including when a handler callback throws.
      */

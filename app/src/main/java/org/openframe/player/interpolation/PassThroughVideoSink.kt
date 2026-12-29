@@ -302,7 +302,9 @@ class PassThroughVideoSink(
         if (released) return
         released = true
         try {
-            pendingFrames.close()
+            // The renderer/codec has already been released by the owner. Do not invoke
+            // stale VideoFrameHandler callbacks from the factory's cleanup thread.
+            pendingFrames.closeAndDiscard()
         } finally {
             outputSurface = null
             releaseControl.onDisabled()
