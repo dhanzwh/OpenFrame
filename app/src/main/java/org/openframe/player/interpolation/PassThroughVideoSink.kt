@@ -208,10 +208,14 @@ class PassThroughVideoSink(
                 true
             }
             PendingVideoFrameOfferResult.RejectedFull -> false
-            PendingVideoFrameOfferResult.RejectedClosed,
-            PendingVideoFrameOfferResult.RejectedNonMonotonic -> {
-                // A closed or out-of-order input cannot be retried into a valid timeline.
+            PendingVideoFrameOfferResult.RejectedClosed -> {
                 videoFrameHandler.skip()
+                true
+            }
+            PendingVideoFrameOfferResult.RejectedNonMonotonic -> {
+                // A timestamp regression cannot be retried into a valid timeline.
+                videoFrameHandler.skip()
+                listenerExecutor.execute { listener.onFrameDropped(this) }
                 true
             }
         }
