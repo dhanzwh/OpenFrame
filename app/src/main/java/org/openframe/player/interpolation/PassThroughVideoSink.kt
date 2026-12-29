@@ -40,6 +40,7 @@ class PassThroughVideoSink(
     private val clock: Clock = Clock.DEFAULT
     private val pendingFrames = PendingVideoFrameQueue(capacity)
     private val releaseInfo = VideoFrameReleaseControl.FrameReleaseInfo()
+    private val timeline = VideoSinkStreamTimeline()
     private val releaseControl = VideoFrameReleaseControl(
         context.applicationContext,
         FRAME_TIMING_EVALUATOR,
@@ -49,14 +50,11 @@ class PassThroughVideoSink(
     private var outputSurface: Surface? = null
     private var inputFormat: Format = Format.Builder().build()
     private var outputFormat: Format = Format.Builder().build()
-    private var pendingVideoSize: VideoSize? = null
     private var listener: VideoSink.Listener = VideoSink.Listener.NO_OP
     private var listenerExecutor: Executor = Executor { }
     private var metadataListener: VideoFrameMetadataListener =
         VideoFrameMetadataListener { _, _, _, _ -> }
-    private var outputStreamStartPositionUs = 0L
     private var bufferTimestampAdjustmentUs = 0L
-    private var latestInputPresentationTimeUs: Long? = null
     private var latestOutputPresentationTimeUs: Long? = null
     private var endOfStreamPresentationTimeUs: Long? = null
     private var released = false
@@ -98,9 +96,9 @@ class PassThroughVideoSink(
 
     override fun flush(resetPosition: Boolean) {
         if (resetPosition) releaseControl.reset()
-        latestInputPresentationTimeUs = null
         latestOutputPresentationTimeUs = null
         endOfStreamPresentationTimeUs = null
+        timeline.flush()
         pendingFrames.flush(resetTimestamp = true)
     }
 
@@ -108,7 +106,7 @@ class PassThroughVideoSink(
         releaseControl.isReady(rendererOtherwiseReady)
 
     override fun signalEndOfCurrentInputStream() {
-        endOfStreamPresentationTimeUs = latestInputPresentationTimeUs
+        endOfStreamPresentationTimeUs = timeline.latestInputPresentationTimeUs
     }
 
     override fun signalEndOfInput() {
@@ -140,10 +138,7 @@ class PassThroughVideoSink(
         streamStartPositionUs: Long,
         bufferTimestampAdjustmentUs: Long
     ) {
-        if (streamStartPositionUs != outputStreamStartPositionUs) {
-            outputStreamStartPositionUs = streamStartPositionUs
-            releaseControl.onProcessedStreamChange()
-        }
+        timeline.setStreamTimestampInfo(streamStartPositionUs)
         this.bufferTimestampAdjustmentUs = bufferTimestampAdjustmentUs
     }
 
@@ -171,9 +166,7 @@ class PassThroughVideoSink(
         }
         check(videoEffects.isEmpty()) { "PassThroughVideoSink does not support video effects" }
 
-        if (format.width != inputFormat.width || format.height != inputFormat.height) {
-            pendingVideoSize = VideoSize(format.width, format.height)
-        }
+        timeline.onInputStreamChanged(format.width, format.height)
         if (format.frameRate != inputFormat.frameRate) {
             releaseControl.setFrameRate(format.frameRate)
         }
@@ -200,7 +193,7 @@ class PassThroughVideoSink(
             )
         ) {
             PendingVideoFrameOfferResult.Accepted -> {
-                latestInputPresentationTimeUs = bufferPresentationTimeUs
+                timeline.onFrameAccepted(bufferPresentationTimeUs)
                 endOfStreamPresentationTimeUs = null
                 true
             }
@@ -222,11 +215,15 @@ class PassThroughVideoSink(
         try {
             while (true) {
                 val nextFrame = pendingFrames.nextFrame ?: return
+                val timelineUpdate = timeline.updateForFrame(nextFrame.presentationTimeUs)
+                if (timelineUpdate.streamStartChanged) {
+                    releaseControl.onProcessedStreamChange()
+                }
                 val action = releaseControl.getFrameReleaseAction(
                     nextFrame.presentationTimeUs,
                     positionUs,
                     elapsedRealtimeUs,
-                    outputStreamStartPositionUs,
+                    timeline.outputStreamStartPositionUs,
                     /* isDecodeOnlyFrame= */ false,
                     nextFrame.isLastFrame,
                     releaseInfo
@@ -252,9 +249,7 @@ class PassThroughVideoSink(
                                 releaseInfo.releaseTimeNs
                             }
 
-                        val size = pendingVideoSize
-                        if (size != null) {
-                            pendingVideoSize = null
+                        timelineUpdate.videoSize?.let { size ->
                             outputFormat = Format.Builder()
                                 .setWidth(size.width)
                                 .setHeight(size.height)
