@@ -1,6 +1,7 @@
 package org.openframe.player
 
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,6 +32,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,21 +74,22 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, UnstableApi::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@UnstableApi
 @Composable
 private fun OpenFramePlayer() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var selectedVideoUri by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedVideo = selectedVideoUri?.let(Uri::parse)
-    var mediaLoadRequestId by rememberSaveable { mutableStateOf(0) }
-    var restorePositionMs by rememberSaveable { mutableStateOf(0L) }
+    var mediaLoadRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var restorePositionMs by rememberSaveable { mutableLongStateOf(0L) }
     var restorePlayWhenReady by rememberSaveable { mutableStateOf(true) }
     var playbackState by remember { mutableStateOf("Idle") }
     var playbackError by remember { mutableStateOf<String?>(null) }
     var videoInfo by remember { mutableStateOf("Video: not loaded") }
-    var audioTrackCount by remember { mutableStateOf(0) }
-    var subtitleTrackCount by remember { mutableStateOf(0) }
+    var audioTrackCount by remember { mutableIntStateOf(0) }
+    var subtitleTrackCount by remember { mutableIntStateOf(0) }
     var resumeAfterForeground by remember { mutableStateOf(false) }
 
     val player = remember(context) { ExoPlayer.Builder(context).build() }
@@ -198,7 +202,7 @@ private fun OpenFramePlayer() {
             player.clearMediaItems()
         } else {
             player.setMediaItem(
-                MediaItem.fromUri(Uri.parse(uriString)),
+                MediaItem.fromUri(uriString.toUri()),
                 restorePositionMs
             )
             player.prepare()
@@ -277,6 +281,7 @@ private fun OpenFramePlayer() {
     }
 }
 
+@UnstableApi
 private fun showTrackDialog(
     context: android.content.Context,
     player: ExoPlayer,
