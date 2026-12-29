@@ -2,6 +2,8 @@ package org.openframe.player.interpolation
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 
 class SharedFrameBufferLeaseTest {
     @Test
@@ -26,6 +28,31 @@ class SharedFrameBufferLeaseTest {
         retainedB.release()
         retainedB.release()
         assertEquals(1, releaseCount)
+    }
+
+    @Test
+    fun concurrentTokenReleaseInvokesResourceCallbackExactlyOnce() {
+        val releaseCount = AtomicInteger()
+        val root = SharedFrameBufferLease.create(
+            bufferId = 9L,
+            ownership = FrameBufferOwnership.PIPELINE_OWNED
+        ) { releaseCount.incrementAndGet() }
+        val tokens = listOf(root, root.retain(), root.retain(), root.retain())
+        val start = CountDownLatch(1)
+        val threads = tokens.map { token ->
+            Thread {
+                start.await()
+                token.release()
+            }
+        }
+
+        threads.forEach { it.start() }
+        start.countDown()
+        threads.forEach { it.join() }
+
+        assertEquals(1, releaseCount.get())
+        tokens.forEach { it.release() }
+        assertEquals(1, releaseCount.get())
     }
 
     @Test(expected = IllegalStateException::class)
