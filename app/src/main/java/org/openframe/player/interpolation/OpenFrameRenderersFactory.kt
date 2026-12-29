@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import java.util.ArrayList
+import java.util.Collections
 
 /**
  * Experimental renderer factory that replaces Media3's primary platform video renderer
@@ -19,6 +20,34 @@ import java.util.ArrayList
  */
 @UnstableApi
 class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+
+    private val ownedSinks = Collections.synchronizedList(mutableListOf<PassThroughVideoSink>())
+
+    /**
+     * Releases custom sinks created by this factory. Call only after the owning ExoPlayer
+     * has been released; MediaCodecVideoRenderer does not own caller-supplied VideoSink instances.
+     */
+    fun releaseOwnedSinks() {
+        val sinks = synchronized(ownedSinks) {
+            ownedSinks.toList().also { ownedSinks.clear() }
+        }
+        var failure: Throwable? = null
+        sinks.forEach { sink ->
+            try {
+                sink.release()
+            } catch (error: Throwable) {
+                if (failure == null) failure = error else failure!!.addSuppressed(error)
+            }
+        }
+        failure?.let { throw it }
+    }
+
+    private fun createOwnedSink(context: Context, allowedJoiningTimeMs: Long): PassThroughVideoSink =
+        PassThroughVideoSink(
+            context = context,
+            allowedJoiningTimeMs = allowedJoiningTimeMs
+        ).also { sink -> synchronized(ownedSinks) { ownedSinks.add(sink) } }
+
 
     override fun buildVideoRenderers(
         context: Context,
@@ -110,11 +139,6 @@ class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(cont
             .setMaxDroppedFramesToNotify(
                 DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY
             )
-            .setVideoSink(
-                PassThroughVideoSink(
-                    context = context,
-                    allowedJoiningTimeMs = allowedVideoJoiningTimeMs
-                )
-            )
+            .setVideoSink(createOwnedSink(context, allowedVideoJoiningTimeMs))
             .build()
 }

@@ -294,6 +294,7 @@ class PassThroughVideoSink(
             pendingFrames.close()
         } finally {
             outputSurface = null
+            releaseControl.onDisabled()
         }
     }
 
