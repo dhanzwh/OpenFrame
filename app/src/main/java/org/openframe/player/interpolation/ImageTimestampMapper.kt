@@ -33,8 +33,7 @@ class ImageTimestampMapper(
     private data class ClockModel(
         val anchorImageTimestampNs: Long,
         val presentationTimeAtAnchorNs: Double,
-        val scale: Double,
-        val maximumResidualNs: Double
+        val scale: Double
     )
 
     private val samples = ArrayDeque<Sample>()
@@ -151,8 +150,7 @@ class ImageTimestampMapper(
             anchorImageTimestampNs = first.imageTimestampNs,
             presentationTimeAtAnchorNs =
                 first.presentationTimestampNs.toDouble() + interceptFromFirst,
-            scale = scale,
-            maximumResidualNs = maximumResidual
+            scale = scale
         )
     }
 
