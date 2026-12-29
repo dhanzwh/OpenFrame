@@ -69,7 +69,7 @@ class BoundedFrameQueueTest {
             queue.offer(third)
         )
 
-        assertEquals(1, firstLease.releaseCount)
+        assertEquals(1, firstReleaseAttempts)
         assertEquals(20L, queue.poll()?.descriptor?.presentationTimeUs)
         assertEquals(30L, queue.poll()?.descriptor?.presentationTimeUs)
     }
@@ -113,10 +113,12 @@ class BoundedFrameQueueTest {
         val queue = BoundedFrameQueue(1, FrameQueueOverflowPolicy.DROP_OLDEST)
         val (firstTemplate, _) = frame(10L, 1L)
         val (second, secondLease) = frame(20L, 2L)
+        var firstReleaseAttempts = 0
         val firstLease = object : FrameBufferLease {
             override val bufferId = 1L
             override val ownership = FrameBufferOwnership.PIPELINE_OWNED
             override fun release() {
+                firstReleaseAttempts++
                 throw AssertionError("fatal release failure")
             }
         }
