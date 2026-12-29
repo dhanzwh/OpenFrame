@@ -2,7 +2,7 @@
 
 **An open-source Android video player with its own real-time frame interpolation engine.**
 
-OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad is an optional test device, not a required target for Phase 1 completion.
+OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad is an optional test device, not a mandatory Phase 2 completion target.
 
 > **Status:** Early development · Phase 2: interpolation foundation  
 > The timing, metadata, ownership and asynchronous backend contracts are in place. An opt-in Media3 pass-through `VideoSink` and renderer-factory prototype compile in CI, but decoded pixels are not exposed to an interpolation backend and no intermediate frames are generated. The normal app player still uses Media3's default renderer.
@@ -38,7 +38,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 4. Neural interpolation: evaluate model/runtime options and license obligations.
 5. Advanced playback: higher refresh rates, HDR-aware processing and experimental codec motion vectors.
 
-See [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md) and [optional runtime-validation checklist](docs/DEVICE_VALIDATION.md).
+See [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md), [decoded-pixel acquisition investigation](docs/PIXEL_ACQUISITION.md) and [device-validation checklist](docs/DEVICE_VALIDATION.md).
 
 ## Technology
 

@@ -2,7 +2,7 @@
 
 ## Objective
 
-Define a safe, measurable boundary between ordinary Media3 playback and future frame-processing backends. Phase 2 does not yet synthesize pixels or change the playback renderer.
+Define a safe, measurable boundary between ordinary Media3 playback and future frame-processing backends. The normal app player remains on Media3's default renderer. The opt-in pass-through sink prototype does not synthesize pixels or change the normal playback path.
 
 ## Pipeline contract
 
