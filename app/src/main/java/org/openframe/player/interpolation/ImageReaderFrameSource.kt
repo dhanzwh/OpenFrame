@@ -8,6 +8,7 @@ import android.os.HandlerThread
 import android.view.Surface
 import androidx.media3.common.util.UnstableApi
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -36,6 +37,7 @@ class ImageReaderFrameSource(
     private val handlerThread: HandlerThread
     private val handler: Handler
     private val nextBufferId = AtomicLong(1L)
+    private val drainScheduled = AtomicBoolean(false)
     private val activeFrames = LinkedHashMap<Long, AcquiredImageFrame>()
     private var closed = false
 
@@ -101,7 +103,11 @@ class ImageReaderFrameSource(
             val id = nextBufferId.getAndIncrement()
             val frame = try {
                 AcquiredImageFrame(id, image) { releasedId ->
-                    synchronized(lock) { activeFrames.remove(releasedId) }
+                    val shouldResume = synchronized(lock) {
+                        activeFrames.remove(releasedId)
+                        !closed
+                    }
+                    if (shouldResume) scheduleDrain()
                 }
             } catch (error: Throwable) {
                 image.close()
@@ -111,6 +117,21 @@ class ImageReaderFrameSource(
         }
         failure?.let(::reportError)
         return frame
+    }
+
+    /**
+     * Re-attempts acquisition after an Image is closed. ImageReader documents that the
+     * producer may stall while maxImages are acquired; it does not guarantee a fresh
+     * availability callback merely because a consumer returned an Image. Coalesce close
+     * notifications so a burst of released leases schedules one drain task.
+     */
+    private fun scheduleDrain() {
+        if (isClosed || !drainScheduled.compareAndSet(false, true)) return
+        val posted = handler.post {
+            drainScheduled.set(false)
+            if (!isClosed) drainAvailableImages(reader)
+        }
+        if (!posted) drainScheduled.set(false)
     }
 
     private fun reportError(error: Throwable) {
