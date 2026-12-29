@@ -48,15 +48,16 @@ Do not upload copyrighted media samples or personal files to the issue. A short 
 
 ## Phase 2 ImageReader acquisition validation (not yet performed)
 
-The ImageReader source currently exists as an isolated component and is not connected to the renderer. When a hardware experiment wires it to a decoder output surface, verify:
+The ImageReader source and `YuvImageFrameIngress` now form a CI-tested component path into `BoundedFrameQueue`, but Media3's decoder is not yet wired to `ImageReaderFrameSource.surface`. When a hardware experiment connects the surface and calls the ingress reservation/callback methods, verify:
 
 - [ ] The decoder accepts the YUV_420_888 ImageReader surface at the tested resolution.
 - [ ] Acquired images report expected dimensions, crop rectangle, three planes, row strides and pixel strides.
 - [ ] ImageReader timestamps can be paired with VideoFrameHandler PTS without missing, duplicate or reordered frames.
 - [ ] ImageFrameTimestampAssociationQueue pairs every acquired Image with the expected frame PTS without unmatched or shifted frames.
 - [ ] ImageTimestampMapper reaches a stable affine fit at 1x and at another playback speed, and resets cleanly after rate changes/seek.
-- [ ] Every acquired image is closed exactly once and acquiredImageCount returns to zero after draining/closing.
+- [ ] Every acquired image is closed exactly once or transferred to the frame queue, and acquiredImageCount returns to zero after queue drain/close.
 - [ ] Holding maxImages images produces observable backpressure, and closing one image allows acquisition to continue.
+- [ ] YuvImageFrameIngress returns the expected accepted/rejected result and transfers/closes each image lease exactly once.
 - [ ] Seek, stream change, flush, format change and source close do not leak images or deadlock the decoder.
 
 Do not mark pixel acquisition complete from compilation or synthetic mapper tests alone.
@@ -79,4 +80,4 @@ Record device model, Android build, Media3 version, codec and reproducible steps
 
 ## Validation boundary
 
-CI compilation proves that the debug variant builds and packages. It does not prove that every codec, track-selection path or lifecycle transition works at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.
+CI runs unit tests, Android Lint, debug APK packaging and artifact uploads. It does not prove that every codec, track-selection path, ImageReader driver behavior or lifecycle transition works at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.

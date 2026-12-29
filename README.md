@@ -5,7 +5,7 @@
 OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad is an optional test device, not a mandatory Phase 2 completion target.
 
 > **Status:** Early development · Phase 2: interpolation foundation  
-> The timing, metadata, ownership and asynchronous backend contracts are in place. An opt-in Media3 pass-through `VideoSink` and renderer-factory prototype compile in CI, but decoded pixels are not exposed to an interpolation backend and no intermediate frames are generated. The normal app player still uses Media3's default renderer.
+> The timing, metadata, ownership and asynchronous backend contracts are in place. A diagnostic ImageReader/YUV ingress bridge can transfer matched acquired images into the bounded frame queue, but its surface is not connected to Media3's decoder. No live decoded pixels reach an interpolation backend and no intermediate frames are generated. The normal app player still uses Media3's default renderer.
 
 ## Goals
 
@@ -21,7 +21,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 - [x] Android project scaffold, Material 3 UI and Media3 playback.
 - [x] Local media selection, playback controls, seeking and track selection.
 - [x] Playback lifecycle handling and basic diagnostics.
-- [x] GitHub Actions debug-build workflow.
+- [x] GitHub Actions unit-test, Android Lint and debug-build workflow with APK/lint-report artifacts.
 - [ ] Optional physical-device runtime smoke test.
 
 ### Phase 2 — Interpolation foundation (in progress)
@@ -30,7 +30,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 - [x] Asynchronous backend contract and bounded metrics primitives.
 - [x] Bounded Media3 frame-handler queue and pass-through sink prototype.
 - [x] Opt-in renderer factory using Media3's protected renderer extension point.
-- [x] Diagnostic YUV_420_888 ImageReader source, YUV descriptor adapter, bounded PTS/Image association and affine timestamp mapper (not connected to the player).
+- [x] Diagnostic YUV_420_888 ImageReader source, YUV descriptor adapter, bounded PTS/Image association, affine timestamp mapper and ownership-safe ingress into the bounded frame queue (decoder connection still pending).
 - [ ] Hardware validation of surface lifecycle, seeking, readiness and A/V synchronization.
 - [ ] Prove decoded pixel/texture access and a safe intermediate-frame output path.
 

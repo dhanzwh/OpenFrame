@@ -1,6 +1,6 @@
 # Decoded pixel acquisition investigation
 
-Status: A diagnostic ImageReader source and timestamp mapper are implemented and CI-validated, but neither is connected to the player or decoder. Physical-device pixel acquisition remains unproven.
+Status: The diagnostic ImageReader source, YUV descriptor adapter, PTS/image association queue and ingress bridge into BoundedFrameQueue are implemented and CI-validated. The bridge is not connected to Media3's decoder output, so physical-device pixel acquisition remains unproven.
 
 ## Why this is a separate milestone
 
@@ -16,7 +16,9 @@ The two most plausible Android surface paths are ImageReader for CPU-visible ima
 
 `ImageTimestampMapper` fits an affine relationship, PTS_ns = intercept + scale × imageTimestamp_ns, from explicitly matched samples. This supports a stable playback speed other than 1x. It requires five stable samples by default, bounds the fitted scale, and invalidates the fit when residual error or timestamp regressions exceed configured limits. Until a full stable fit exists, mapping returns null. The default one-millisecond maximum residual is provisional and must be measured on the target device. Affine-fit tests passed in [run 52451791134](https://github.com/dhanzwh/OpenFrame/actions/runs/52451791134), association tests passed in [run 52452048228](https://github.com/dhanzwh/OpenFrame/actions/runs/52452048228), and thread-safe queue/mapper reset tests passed in [run 52452272934](https://github.com/dhanzwh/OpenFrame/actions/runs/52452272934).
 
-`Yuv420FrameDescriptorFactory` turns an acquired YUV_420_888 frame into a `FrameDescriptor`: coded dimensions and crop are taken from the `Image`, while display dimensions, rotation and `FrameColorInfo` are explicit inputs from the corresponding format metadata. All three plane offsets/strides are retained in the descriptor. It does not copy the pixels; the acquired image lease must remain alive while a consumer reads the plane buffers. Its unit tests and debug APK build passed in [run 52451060849](https://github.com/dhanzwh/OpenFrame/actions/runs/52451060849).
+`Yuv420FrameDescriptorFactory` turns an acquired YUV_420_888 frame into a `FrameDescriptor`: coded dimensions, crop and plane offsets/strides are snapshotted from the `Image`, while display dimensions, rotation and `FrameColorInfo` are explicit inputs from the corresponding format metadata. It does not copy pixels; the acquired image lease must remain alive while a consumer reads the plane buffers. Its unit tests and debug APK build passed in [run 52451060849](https://github.com/dhanzwh/OpenFrame/actions/runs/52451060849).
+
+`YuvImageFrameIngress` connects matched acquired images to `BoundedFrameQueue`, with explicit ownership on accepted, rejected, unmatched and failure paths. The PTS reservation API, image callback and seek/reset operation are serialized by one lock so a stale callback cannot enqueue behind a reset. A metadata provider must be fast and thread-safe because it runs on the ImageReader callback thread. Unit tests and Android Lint passed in [run 52455672251](https://github.com/dhanzwh/OpenFrame/actions/runs/52455672251); the fatal-eviction regression is being revalidated in the latest CI run.
 
 ## Candidate A: ImageReader with YUV_420_888
 

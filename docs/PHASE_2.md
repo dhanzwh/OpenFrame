@@ -11,7 +11,8 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
         v
     PendingVideoFrameQueue (bounded handler lifetime; CI passed)
         |
-        | diagnostic ImageReader source exists; decoder-to-reader connection still not implemented
+        | diagnostic ImageReader source + YUV ingress bridge implemented
+        | decoder-to-reader connection still not implemented
         v
     FrameDescriptor + FrameBufferLease
         |
@@ -83,7 +84,9 @@ This is a sink-lifecycle primitive only. It does not schedule release times, own
 
 `ImageTimestampMapper` fits a bounded affine clock relationship from explicitly matched samples, rather than assuming a fixed offset. This permits a stable playback rate other than 1x. It requires five stable samples by default, bounds the fitted scale and invalidates calibration when residual error or timestamps exceed configured limits. It returns no mapped PTS until a full stable fit exists. The affine mapper tests passed in [run 52451791134](https://github.com/dhanzwh/OpenFrame/actions/runs/52451791134); FIFO association tests passed in [run 52452048228](https://github.com/dhanzwh/OpenFrame/actions/runs/52452048228); thread-safe pairing/reset tests passed in [run 52452272934](https://github.com/dhanzwh/OpenFrame/actions/runs/52452272934). YUV descriptor adapter tests passed in [run 52451060849](https://github.com/dhanzwh/OpenFrame/actions/runs/52451060849).
 
-These are acquisition/metadata building blocks only. No decoder is writing into the ImageReader surface, and no acquired pixels are being fed into BoundedFrameQueue or InterpolationBackend.
+`YuvImageFrameIngress` now connects the acquisition helpers to `BoundedFrameQueue`. It receives an acquired image, consumes its FIFO PTS reservation, asks a format-metadata provider for observed display geometry/rotation/colour data, builds a `FrameDescriptor`, and offers the leased image to the queue. Unmatched images, missing format metadata, rejected queue offers and pre-acceptance failures close the image. Accepted offers transfer ownership to the queue. PTS reservation, image association, queue insertion and reset are serialized through the same ingress lock, and fatal cleanup errors are propagated after the owned lease is dealt with. If DROP_OLDEST has already accepted the incoming frame but release of the evicted lease fails, the ingress returns an explicit accepted-with-warning result; the incoming lease remains queue-owned. Ingress ownership tests passed in [run 52455068082](https://github.com/dhanzwh/OpenFrame/actions/runs/52455068082) and its serialized reservation/reset follow-up passed in [run 52455208526](https://github.com/dhanzwh/OpenFrame/actions/runs/52455208526).
+
+These are acquisition/metadata building blocks only. The ImageReader surface is not yet supplied to MediaCodec by the renderer, and the renderer does not yet call `reserveForRenderedFrame()` before its matching `VideoFrameHandler.render()`. Therefore no live playback pixels are currently being fed into `BoundedFrameQueue` or `InterpolationBackend.
 
 ## Implemented: experimental pass-through sink prototype
 

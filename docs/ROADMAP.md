@@ -4,16 +4,17 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 
 ## Phase 1 — Player foundation
 
-<badge>Completed</badge>
+**Status: implementation complete; physical-device validation pending.**
 
-- Android project scaffold and Material 3 theme.
+- Android project scaffold, Material 3 UI and a dedicated launcher icon.
 - Media3 playback, local media selection, controls and track selection.
-- Playback lifecycle handling and diagnostics.
-- GitHub Actions debug build and packaging using the committed Gradle 8.11.1 Wrapper.
-- Playback URI/position/play-intent restoration across Activity recreation.
-- Physical-device runtime checks remain recommended, not mandatory for phase closure.
+- Playback lifecycle handling, diagnostics and Activity recreation restoration.
+- Same-URI reselection and Restart play/pause semantics repaired.
+- Gradle 8.11.1 Wrapper, checksum verification and wrapper-based CI.
+- CI runs unit tests, Android Lint and the debug APK build, and uploads both APK and lint report artifacts.
+- Physical-device playback smoke tests remain unperformed.
 
-The Phase 1 implementation audit on 2026-12-29 found and fixed playback-state restoration, same-URI reselection, restart play/pause semantics, and selected-video-format diagnostics. Those code changes passed unit tests and the debug APK build in [run 52449393379](https://github.com/dhanzwh/OpenFrame/actions/runs/52449393379). The Gradle Wrapper was also missing despite its properties file being present; the official 8.11.1 wrapper scripts/JAR and distribution checksum are now committed, and wrapper-based CI passed in [run 52449873357](https://github.com/dhanzwh/OpenFrame/actions/runs/52449873357). Runtime behavior still requires the optional device smoke test.
+The Phase 1 audit on 2026-12-29 fixed playback URI/position/play-intent restoration, same-URI reselection, restart semantics and active decoder-format diagnostics. Code changes passed in [run 52449393379](https://github.com/dhanzwh/OpenFrame/actions/runs/52449393379). Official wrapper files and checksum were added and wrapper CI passed in [run 52449873357](https://github.com/dhanzwh/OpenFrame/actions/runs/52449873357). The Lint gate, launcher icon and player-screen opt-ins passed full CI in [run 52454108397](https://github.com/dhanzwh/OpenFrame/actions/runs/52454108397). The remaining Phase 1 gap is runtime validation on an Android device; do not mistake CI compilation for proof of codec and lifecycle behavior. Android Lint currently passes with non-blocking dependency-age and target-SDK warnings. Target SDK 35 remains pinned pending a deliberate API 36/Android 17 compatibility decision rather than an unverified bump.
 
 ## Phase 2 — Interpolation foundation
 
@@ -33,7 +34,7 @@ The Phase 1 implementation audit on 2026-12-29 found and fixed playback-state re
 | Adjacent-frame pair assembly | Completed | A,B,C produces overlapping A-B/B-C pairs without premature release; close/reset are exception-safe and pair close is concurrency-safe; runs 52322201322, 52325924461 and [52446310249](https://github.com/dhanzwh/OpenFrame/actions/runs/52446310249) passed |
 | Media3 acquisition decision record | Completed | Surface/texture processing path distinguished from CPU pixel access and arbitrary frame insertion |
 | Decoded-pixel acquisition decision record | Completed | ImageReader YUV and SurfaceTexture/GLES paths compared with queue, timestamp and lifetime proof criteria; see [PIXEL_ACQUISITION.md](PIXEL_ACQUISITION.md) |
-| Diagnostic ImageReader source and YUV descriptor adapter | Implemented; CI passed | YUV_420_888 FIFO acquisition surface, bounded Image leases, maxImages backpressure reporting, affine matched-sample clock mapper, bounded PTS/Image FIFO association and conversion to `FrameDescriptor`; not yet connected to Media3; runs [52451060849](https://github.com/dhanzwh/OpenFrame/actions/runs/52451060849), [52451791134](https://github.com/dhanzwh/OpenFrame/actions/runs/52451791134), [52452048228](https://github.com/dhanzwh/OpenFrame/actions/runs/52452048228) and [52452272934](https://github.com/dhanzwh/OpenFrame/actions/runs/52452272934) passed; hardware validation required |
+| Diagnostic ImageReader acquisition and YUV ingress bridge | Implemented; CI passed | Bounded YUV_420_888 source, explicit Image leases, YUV descriptor adapter, affine timestamp fit, FIFO PTS association and ownership-safe ingress to `BoundedFrameQueue`; not connected to Media3 decoder output; component tests, Lint and APK build passed in [run 52455208526](https://github.com/dhanzwh/OpenFrame/actions/runs/52455208526); hardware validation required |
 | Media3 listener observation adapter | Implemented; CI passed | Reusable listener decorator records format/timing/lifecycle callbacks; run 52325146775 passed tests and APK build; not wired to production playback because Media3 1.6.1 lacks a direct public VideoFrameProcessor.Factory injection seam; the separate custom VideoSink route is now prototyped |
 | Bounded Media3 frame-handler queue | Implemented; CI passed | Playback-thread FIFO for `VideoFrameHandler`, bounded capacity, caller-owned retry on rejection, callback-free renderer teardown, exception-safe flush/close, next-frame metadata and timestamp regression protection; runs [52445772685](https://github.com/dhanzwh/OpenFrame/actions/runs/52445772685) and [52447726281](https://github.com/dhanzwh/OpenFrame/actions/runs/52447726281) passed |
 | Sink stream metadata timeline | Implemented; CI passed | Format/stream changes are applied at their frame boundary, size notifications survive skipped frames, and disable/re-enable resets size state; runs [52446848788](https://github.com/dhanzwh/OpenFrame/actions/runs/52446848788), [52448184816](https://github.com/dhanzwh/OpenFrame/actions/runs/52448184816) and [52448306045](https://github.com/dhanzwh/OpenFrame/actions/runs/52448306045) passed |
