@@ -75,7 +75,7 @@ class PassThroughVideoSink(
             // The renderer releases the codec immediately after this callback. Its codec
             // teardown reclaims outstanding output buffers, so do not invoke handlers here.
             pendingFrames.discardAll(resetTimestamp = true)
-            timeline.flush()
+            timeline.onRendererDisabled()
             latestOutputPresentationTimeUs = null
             endOfStreamPresentationTimeUs = null
         } finally {

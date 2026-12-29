@@ -58,6 +58,20 @@ class VideoSinkStreamTimelineTest {
     }
 
     @Test
+    fun rendererDisableResetsVideoSizeForTheNextEnableCycle() {
+        val timeline = VideoSinkStreamTimeline()
+        timeline.onInputStreamChanged(1920, 1080)
+        assertEquals(VideoSize(1920, 1080), timeline.updateForFrame(0L).videoSize)
+
+        timeline.onFrameAccepted(100L)
+        timeline.onRendererDisabled()
+        timeline.onInputStreamChanged(1920, 1080)
+
+        val firstFrameAfterReenable = timeline.updateForFrame(0L)
+        assertEquals(VideoSize(1920, 1080), firstFrameAfterReenable.videoSize)
+    }
+
+    @Test
     fun formatChangesAreCoalescedAtTheNextFrameBoundary() {
         val timeline = VideoSinkStreamTimeline()
         timeline.onFrameAccepted(20L)

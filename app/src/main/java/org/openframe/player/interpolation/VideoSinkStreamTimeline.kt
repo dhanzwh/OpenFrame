@@ -86,6 +86,15 @@ internal class VideoSinkStreamTimeline {
         retainLatestAtZero(videoSizes)
     }
 
+    /** Resets output-size state so the next enabled stream reports its size again. */
+    fun onRendererDisabled() {
+        latestInputPresentationTimeUs = null
+        videoSizes.clear()
+        inputVideoSize = VideoSize.UNKNOWN
+        outputVideoSize = VideoSize.UNKNOWN
+        retainLatestAtZero(streamStartPositionsUs)
+    }
+
     private fun nextEventTimestampUs(): Long {
         val latest = latestInputPresentationTimeUs ?: return 0L
         return if (latest == Long.MAX_VALUE) Long.MAX_VALUE else latest + 1L
