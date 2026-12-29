@@ -111,8 +111,16 @@ class BoundedFrameQueueTest {
     @Test
     fun reportsQueueOwnershipWhenEvictedLeaseThrowsAnError() {
         val queue = BoundedFrameQueue(1, FrameQueueOverflowPolicy.DROP_OLDEST)
-        val (first, firstLease) = frame(10L, 1L)
+        val (firstTemplate, _) = frame(10L, 1L)
         val (second, secondLease) = frame(20L, 2L)
+        val firstLease = object : FrameBufferLease {
+            override val bufferId = 1L
+            override val ownership = FrameBufferOwnership.PIPELINE_OWNED
+            override fun release() {
+                throw AssertionError("fatal release failure")
+            }
+        }
+        val first = firstTemplate.copy(bufferLease = firstLease)
         queue.offer(first)
 
         val failure = try {
