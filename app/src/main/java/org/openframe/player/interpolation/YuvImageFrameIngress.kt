@@ -40,11 +40,13 @@ class YuvImageFrameIngress(
     private val frameQueue: BoundedFrameQueue,
     private val metadataProvider: YuvImageFormatMetadataProvider
 ) {
+    private val lock = Any()
+
     /**
      * Consumes an acquired ImageReader frame on every path. The matching PTS comes from
      * the FIFO reservation; the affine clock mapping is retained as diagnostic evidence.
      */
-    fun onImage(frame: AcquiredImageFrame): YuvImageIngressResult {
+    fun onImage(frame: AcquiredImageFrame): YuvImageIngressResult = synchronized(lock) {
         val association = try {
             associations.associateImage(frame.timestampNs)
         } catch (error: Exception) {
@@ -74,7 +76,7 @@ class YuvImageFrameIngress(
             return failAndRelease(frame, error)
         }
 
-        return offerMatchedFrame(
+        offerMatchedFrameLocked(
             frame = LeasedFrame(descriptor, frame),
             imageTimestampNs = association.imageTimestampNs,
             mappedPresentationTimeUs = association.mappedPresentationTimeUs
@@ -89,6 +91,14 @@ class YuvImageFrameIngress(
         frame: LeasedFrame,
         imageTimestampNs: Long? = null,
         mappedPresentationTimeUs: Long? = null
+    ): YuvImageIngressResult = synchronized(lock) {
+        offerMatchedFrameLocked(frame, imageTimestampNs, mappedPresentationTimeUs)
+    }
+
+    private fun offerMatchedFrameLocked(
+        frame: LeasedFrame,
+        imageTimestampNs: Long?,
+        mappedPresentationTimeUs: Long?
     ): YuvImageIngressResult {
         return try {
             when (val result = frameQueue.offer(frame)) {
@@ -135,7 +145,7 @@ class YuvImageFrameIngress(
     }
 
     /** Clears pending associations and releases queued image leases after a discontinuity. */
-    fun reset() {
+    fun reset() = synchronized(lock) {
         associations.reset()
         frameQueue.clear(resetTimestamp = true)
     }
