@@ -57,7 +57,7 @@ class PendingVideoFrameQueueTest {
         assertEquals(PendingVideoFrameInfo(10L, false), queue.nextFrame)
         assertEquals(10L, queue.skipNext())
         assertEquals(PendingVideoFrameInfo(20L, true), queue.nextFrame)
-        assertEquals(emptyList<String>(), events)
+        assertEquals(listOf("skip:first"), events)
     }
 
     @Test

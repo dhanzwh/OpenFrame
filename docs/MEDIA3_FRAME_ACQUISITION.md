@@ -28,7 +28,7 @@ A closer read of the exact 1.6.1 `DefaultVideoSink` implementation confirms the 
 
 ## Implemented: bounded pending VideoSink handler queue
 
-`PendingVideoFrameQueue` is a bounded, playback-thread-confined FIFO for `VideoSink.VideoFrameHandler` callbacks. It preserves input order, permits equal timestamps, rejects regressions, and ensures accepted handlers are consumed by render/skip/flush/close while rejected handlers are skipped immediately. It is deliberately separate from the pixel/lease queue: a `VideoFrameHandler` controls decoder-output release but does not expose the decoded pixels. Unit tests and the debug APK build are pending in [run 52445407174](https://github.com/dhanzwh/OpenFrame/actions/runs/52445407174). This component is not yet a `VideoSink` implementation and is not connected to ExoPlayer.
+`PendingVideoFrameQueue` is a bounded, playback-thread-confined FIFO for `VideoSink.VideoFrameHandler` callbacks. It preserves input order, permits equal timestamps, rejects regressions, and ensures accepted handlers are consumed by render/skip/flush/close. Rejected handlers remain caller-owned, matching `VideoSink.handleInputFrame`'s retry contract. It is deliberately separate from the pixel/lease queue: a `VideoFrameHandler` controls decoder-output release but does not expose the decoded pixels. Unit tests and the debug APK build are pending in [run 52445407174](https://github.com/dhanzwh/OpenFrame/actions/runs/52445407174). This component is not yet a `VideoSink` implementation and is not connected to ExoPlayer.
 
 ## What VideoFrameProcessor actually exposes
 
