@@ -56,6 +56,10 @@ The listener does not expose decoded pixel planes or a generic CPU-readable fram
 
 The adapter's unit tests, debug APK build and artifact upload passed in [run 52325146775](https://github.com/dhanzwh/OpenFrame/actions/runs/52325146775). This adapter is deliberately **not wired into production playback**. It is a reusable test/prototype component for a future supported sink integration. The earlier experiment attempted a different renderer hook that is unavailable in 1.6.1 and was removed after CI caught the mismatch. Subsequent exact-tag inspection identified the supported `DefaultRenderersFactory.buildVideoRenderers(...)` hook for custom `VideoSink` injection. The standard `ExoPlayer.Builder(context)` and default renderer remain active in the app. The unused `media3-effect` dependency was also removed.
 
+## Decoded pixel acquisition candidates
+
+The pass-through sink currently schedules original frames to the display surface. It does not expose their pixels. The next decision is whether to use an ImageReader YUV_420_888 diagnostic path or a SurfaceTexture/GLES path. See [PIXEL_ACQUISITION.md](PIXEL_ACQUISITION.md) for the comparison, API constraints and recommended proof sequence.
+
 ## Candidate integration paths
 
 ### A. Implement a custom VideoSink using public Media3 1.6.1 interfaces

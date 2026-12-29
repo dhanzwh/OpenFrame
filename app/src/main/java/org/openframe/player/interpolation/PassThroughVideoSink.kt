@@ -3,7 +3,6 @@ package org.openframe.player.interpolation
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.Surface
-import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
@@ -301,8 +300,6 @@ class PassThroughVideoSink(
     companion object {
         const val DEFAULT_PENDING_FRAME_CAPACITY = 8
         const val DEFAULT_ALLOWED_JOINING_TIME_MS = 5_000L
-
-        private const val LATE_FRAME_THRESHOLD_US = -30_000L
 
         private val FRAME_TIMING_EVALUATOR =
             object : VideoFrameReleaseControl.FrameTimingEvaluator {

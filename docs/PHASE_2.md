@@ -69,6 +69,10 @@ Queue clear/close cleanup now attempts every lease release even when an earlier 
 
 This is a sink-lifecycle primitive only. It does not schedule release times, own a Surface, or provide pixel access.
 
+## Implemented: stream metadata timeline
+
+`VideoSinkStreamTimeline` associates stream-start and video-size changes with the first frame they affect. This prevents a new stream's timing metadata or dimensions from being applied to older frames that are still queued. It preserves the latest pending event across flush/seek by rebasing it to timestamp zero. Unit tests cover event boundaries, coalesced format changes and lower-timestamp seeks; tests and debug APK build passed in [run 52446848788](https://github.com/dhanzwh/OpenFrame/actions/runs/52446848788).
+
 ## Implemented: experimental pass-through sink prototype
 
 `PassThroughVideoSink` implements the Media3 1.6.1 `VideoSink` contract for surface input and direct output to the current display surface. It uses the public `VideoFrameReleaseControl`, a bounded `PendingVideoFrameQueue`, Media3 frame-release actions, playback-speed updates, stream timestamp adjustment, output-surface changes, first-frame/video-size callbacks, and frame metadata notifications. Its timing evaluator follows Media3's default late-frame threshold and force-release gap; it deliberately does not attempt the renderer's decoder-to-keyframe recovery path. The sink rejects full-queue input with `false` so Media3 can retry without losing ownership of the codec output buffer. It skips unrecoverable out-of-order input rather than stalling the renderer.
@@ -96,7 +100,7 @@ There are two distinct integration problems:
 1. **Per-frame processing:** Media3's ExoPlayer video-effects path uses the default MediaCodecVideoRenderer and a VideoFrameProcessor pipeline. It is a plausible route for shader-based effects that preserve the existing frame cadence.
 2. **Frame insertion:** interpolation must produce additional output presentation times and coordinate them with playback. ExoPlayer's documented video-effects path does not support effects that update frame timestamps, and it is limited to the default renderer and non-DRM playback. Therefore it is not, by itself, a complete frame-interpolation solution.
 
-Media3 1.6.1 exposes `MediaCodecVideoRenderer.Builder.setVideoSink(VideoSink)`, and `DefaultRenderersFactory.buildVideoRenderers(...)` is a protected application override point. The opt-in `OpenFrameRenderersFactory` and `PassThroughVideoSink` now compile and pass CI, but remain unconnected to the main player pending device validation. The public `VideoFrameProcessor.Factory` injection seam is still unavailable in the stock 1.6.1 renderer. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the remaining pixel-acquisition and processing options.
+Media3 1.6.1 exposes `MediaCodecVideoRenderer.Builder.setVideoSink(VideoSink)`, and `DefaultRenderersFactory.buildVideoRenderers(...)` is a protected application override point. The opt-in `OpenFrameRenderersFactory` and `PassThroughVideoSink` now compile and pass CI, but remain unconnected to the main player pending device validation. The public `VideoFrameProcessor.Factory` injection seam is still unavailable in the stock 1.6.1 renderer. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the remaining integration trade-offs and [PIXEL_ACQUISITION.md](PIXEL_ACQUISITION.md) for the ImageReader versus SurfaceTexture investigation.
 
 References:
 - [Media3 1.6.1 release notes](https://github.com/androidx/media/blob/release/RELEASENOTES.md#161-2025-04-14)
