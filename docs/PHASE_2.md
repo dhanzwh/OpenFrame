@@ -9,7 +9,7 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
     Media3 decoder / presentation timestamps + VideoFrameHandler
         |
         v
-    PendingVideoFrameQueue (bounded handler lifetime; CI pending)
+    PendingVideoFrameQueue (bounded handler lifetime; CI passed)
         |
         | decoded pixel/texture access: integration work, not yet implemented
         v
@@ -79,7 +79,7 @@ This is a sink-lifecycle primitive only. It does not schedule release times, own
 
 AdjacentFramePairAssembler converts a sequence A, B, C into overlapping pairs (A,B) and (B,C). The assembler retains one lease token for its newest source frame, and each emitted FramePair receives independent retained tokens for both inputs. Closing one pair therefore cannot invalidate the shared middle frame while the next pair is still being processed.
 
-The assembler accepts only retainable leases, rejects non-monotonic timestamps without taking ownership, and releases its held frame on reset/close. Reset clears its internal held-frame reference before invoking the lease callback, so a callback exception cannot leave stale assembler state. FramePair.close attempts to release both retained tokens even if the first release throws, then rethrows the failure (preserving any second failure as suppressed). Unit tests, debug APK build and artifact-upload steps passed for these exception paths in [run 52325924461](https://github.com/dhanzwh/OpenFrame/actions/runs/52325924461). It is intentionally single-thread confined; callers should run it on one processing thread. A FramePair is caller-owned and must be closed after processing.
+The assembler accepts only retainable leases, rejects non-monotonic timestamps without taking ownership, and releases its held frame on reset/close. Reset clears its internal held-frame reference before invoking the lease callback, so a callback exception cannot leave stale assembler state. FramePair.close uses an atomic closed-state transition, so concurrent close calls release each retained token exactly once. It attempts both releases even if the first callback throws, then rethrows the failure (preserving any second failure as suppressed). The exception-path coverage passed in [run 52325924461](https://github.com/dhanzwh/OpenFrame/actions/runs/52325924461); the concurrent-close regression and APK build passed in [run 52446310249](https://github.com/dhanzwh/OpenFrame/actions/runs/52446310249). It is intentionally single-thread confined; callers should run it on one processing thread. A FramePair is caller-owned and must be closed after processing.
 
 This is pair/lifetime infrastructure only. No decoder integration or pixel processing is connected yet.
 
@@ -87,7 +87,7 @@ This is pair/lifetime infrastructure only. No decoder integration or pixel proce
 
 A reusable `ObservingVideoFrameProcessorFactory` and listener adapter are implemented and unit-tested. Unit tests, debug APK build and artifact upload passed in [run 52325146775](https://github.com/dhanzwh/OpenFrame/actions/runs/52325146775). They are not wired into production playback. Exact-tag inspection confirms that Media3 1.6.1 does not expose a public application hook for injecting a custom `VideoFrameProcessor.Factory` into the stock renderer. However, `DefaultRenderersFactory.buildVideoRenderers(...)` is a protected override point, and its `MediaCodecVideoRenderer.Builder` supports `setVideoSink(VideoSink)`. This is the supported route to prototype a custom sink while retaining ExoPlayer's normal renderer lifecycle. If renderer pre-warming is enabled, the matching `buildSecondaryVideoRenderer(...)` override must also be considered. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the verified API boundary and next prototype.
 
-A dedicated decision record compares the custom VideoFrameProcessor/video-sink route, a custom renderer/video sink, and a separately controlled decode/output pipeline. The public VideoFrameProcessor contract is surface/texture-oriented and does not provide a generic decoded CPU pixel-buffer callback. The custom factory route is therefore a GPU-processing investigation, not proof of raw frame access or arbitrary timestamp insertion. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the candidate paths, risks and proof-of-concept acceptance criteria.
+A dedicated decision record compares the custom VideoFrameProcessor/video-sink route, a custom renderer/video sink, and a separately controlled decode/output pipeline. The public VideoFrameProcessor contract is surface/texture-oriented and does not provide a generic decoded CPU pixel-buffer callback. The pass-through sink and opt-in renderer-factory prototypes now compile, but do not expose raw pixels or insert intermediate frames. See [MEDIA3_FRAME_ACQUISITION.md](MEDIA3_FRAME_ACQUISITION.md) for the candidate paths, risks and hardware proof-of-concept acceptance criteria.
 
 The project currently pins Media3 1.6.1.
 
@@ -137,7 +137,7 @@ These results validate compilation and pure Kotlin unit tests, not runtime decod
 
 ## Next milestones
 
-1. Build a pass-through Media3 1.6.1 `VideoSink` prototype using only public APIs.
-2. Validate renderer lifecycle, readiness, flush, output-surface changes and presentation scheduling.
-3. Evaluate whether a supported VideoFrameProcessor factory can be integrated without restricted APIs.
+1. Hardware-validate the opt-in pass-through Media3 1.6.1 `VideoSink` and renderer-factory prototypes.
+2. Validate renderer lifecycle, readiness, flush, output-surface changes, seeks and presentation scheduling.
+3. Prove a supported route to GPU-resident frame processing or evaluate a controlled decoder/output pipeline.
 4. Compare custom sink, Media3 upgrade and controlled decoder/output strategies for actual intermediate-frame insertion.

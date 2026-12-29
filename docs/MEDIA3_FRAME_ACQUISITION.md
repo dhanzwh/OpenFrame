@@ -1,6 +1,6 @@
 # Media3 frame acquisition investigation
 
-Status: Investigation in progress. No decoder integration is selected or implemented.
+Status: Investigation in progress. A pass-through VideoSink prototype exists, but decoded pixel acquisition and interpolation are not implemented or selected.
 
 ## Current dependency baseline
 
@@ -11,9 +11,7 @@ The 1.6.1 source exposes:
 - The public `VideoSink` interface, which receives decoded-frame presentation timestamps and a `VideoFrameHandler` with `render` / `skip` operations.
 - `VideoFrameProcessor.Factory` and its input/output surface and listener contracts.
 
-The 1.6.1 source does **not** contain a public `CompositingVideoSinkProvider`. Its `VideoSinkProvider` is package-private. `PlaybackVideoGraphWrapper` exists, but is annotated `@RestrictTo(LIBRARY_GROUP)`; relying on it from the app would couple OpenFrame to a restricted, unstable implementation detail. The renderer subclass hook attempted during this investigation also does not exist in 1.6.1; CI caught the mismatch and that integration was removed.
-
-Therefore there is no supported, direct application-level injection point for a custom `VideoFrameProcessor.Factory` into the stock 1.6.1 renderer. Do not copy newer-version API examples into this pinned dependency.
+The 1.6.1 source does **not** contain a public `CompositingVideoSinkProvider`. Its `VideoSinkProvider` is package-private. `PlaybackVideoGraphWrapper` exists, but is annotated `@RestrictTo(LIBRARY_GROUP)`; relying on it from the app would couple OpenFrame to a restricted, unstable implementation detail. However, `DefaultRenderersFactory.buildVideoRenderers(...)` is a protected override point, and the `MediaCodecVideoRenderer.Builder` exposes `setVideoSink(VideoSink)`. This is a valid application-level route for a custom sink. It is not a direct injection point for a custom `VideoFrameProcessor.Factory` into the stock renderer. Do not copy newer-version compositing-provider examples into this pinned dependency.
 
 
 ### Exact 1.6.1 VideoSink boundary
@@ -56,7 +54,7 @@ The listener does not expose decoded pixel planes or a generic CPU-readable fram
 
 `ObservingVideoFrameProcessorFactory` decorates any supplied `VideoFrameProcessor.Factory` and wraps its listener. It forwards every callback to the original listener and emits immutable diagnostic events for stream metadata, output cadence, errors and end-of-stream. Observer exceptions are contained so diagnostics cannot break the Media3 callback path.
 
-The adapter's unit tests, debug APK build and artifact upload passed in [run 52325146775](https://github.com/dhanzwh/OpenFrame/actions/runs/52325146775). This adapter is deliberately **not wired into production playback**. It is a reusable test/prototype component for a future supported sink integration. The temporary renderer injection experiment was removed after exact-tag compilation showed that its override was unavailable in Media3 1.6.1. The standard `ExoPlayer.Builder(context)` and default renderer are restored. The unused `media3-effect` dependency was also removed.
+The adapter's unit tests, debug APK build and artifact upload passed in [run 52325146775](https://github.com/dhanzwh/OpenFrame/actions/runs/52325146775). This adapter is deliberately **not wired into production playback**. It is a reusable test/prototype component for a future supported sink integration. The earlier experiment attempted a different renderer hook that is unavailable in 1.6.1 and was removed after CI caught the mismatch. Subsequent exact-tag inspection identified the supported `DefaultRenderersFactory.buildVideoRenderers(...)` hook for custom `VideoSink` injection. The standard `ExoPlayer.Builder(context)` and default renderer remain active in the app. The unused `media3-effect` dependency was also removed.
 
 ## Candidate integration paths
 
@@ -73,7 +71,7 @@ The adapter's unit tests, debug APK build and artifact upload passed in [run 523
 - The public sink interface does not hand out decoded pixels. A GPU processor would still require a safe surface/texture route and explicit lifecycle/fence rules.
 - The default `VideoSink` implementation is package-private, so it cannot be wrapped directly from the app.
 
-**Assessment:** this is the best next 1.6.1 prototype. The renderer factory injection seam is verified; the remaining work is a correct pass-through sink with tests for lifecycle and scheduling. Do not route the main player through it until it can preserve ordinary playback.
+**Assessment:** the pass-through sink and renderer factory now exist as opt-in prototypes. The remaining work is hardware validation of lifecycle, readiness, surface transitions, seeking and A/V synchronization. Do not route the main player through them until ordinary playback is proven.
 
 ### B. Upgrade Media3 and use a public compositing sink provider if available
 
