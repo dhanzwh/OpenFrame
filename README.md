@@ -19,7 +19,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 
 ### Phase 1 — Player foundation
 - [x] Android project scaffold, Material 3 UI and Media3 playback.
-- [x] Local media selection, playback controls, seeking and track selection.
+- [x] Local media selection, playback controls, seeking and track selection, with Media3 audio-focus handling.
 - [x] Playback lifecycle handling and basic diagnostics.
 - [x] GitHub Actions unit-test, Android Lint and debug-build workflow with APK/lint-report artifacts.
 - [ ] Optional physical-device runtime smoke test.

@@ -7,14 +7,14 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 **Status: implementation complete; physical-device validation pending.**
 
 - Android project scaffold, Material 3 UI and a dedicated launcher icon.
-- Media3 playback, local media selection, controls and track selection.
+- Media3 playback, local media selection, controls and track selection, with built-in audio-focus handling.
 - Playback lifecycle handling, diagnostics and Activity recreation restoration.
 - Same-URI reselection and Restart play/pause semantics repaired.
 - Gradle 8.11.1 Wrapper, checksum verification and wrapper-based CI.
 - CI runs unit tests, Android Lint and the debug APK build, and uploads both APK and lint report artifacts.
 - Physical-device playback smoke tests remain unperformed.
 
-The Phase 1 audit on 2026-12-29 fixed playback URI/position/play-intent restoration, same-URI reselection, restart semantics and active decoder-format diagnostics. Code changes passed in [run 52449393379](https://github.com/dhanzwh/OpenFrame/actions/runs/52449393379). Official wrapper files and checksum were added and wrapper CI passed in [run 52449873357](https://github.com/dhanzwh/OpenFrame/actions/runs/52449873357). The Lint gate, launcher icon and player-screen opt-ins passed full CI in [run 52454108397](https://github.com/dhanzwh/OpenFrame/actions/runs/52454108397). The remaining Phase 1 gap is runtime validation on an Android device; do not mistake CI compilation for proof of codec and lifecycle behavior. Android Lint currently passes with non-blocking dependency-age and target-SDK warnings. Target SDK 35 remains pinned pending a deliberate API 36/Android 17 compatibility decision rather than an unverified bump.
+The Phase 1 audit on 2026-12-29 fixed playback URI/position/play-intent restoration, same-URI reselection, restart semantics and active decoder-format diagnostics. A follow-up audit also enabled Media3 audio-focus handling and disabled the subtitle selector when no text tracks are present. Code changes passed in [run 52449393379](https://github.com/dhanzwh/OpenFrame/actions/runs/52449393379). Official wrapper files and checksum were added and wrapper CI passed in [run 52449873357](https://github.com/dhanzwh/OpenFrame/actions/runs/52449873357). The Lint gate, launcher icon and player-screen opt-ins passed full CI in [run 52454108397](https://github.com/dhanzwh/OpenFrame/actions/runs/52454108397). The remaining Phase 1 gap is runtime validation on an Android device; do not mistake CI compilation for proof of codec and lifecycle behavior. Android Lint currently passes with non-blocking dependency-age and target-SDK warnings. Target SDK 35 remains pinned pending a deliberate API 36/Android 17 compatibility decision rather than an unverified bump.
 
 ## Phase 2 — Interpolation foundation
 
