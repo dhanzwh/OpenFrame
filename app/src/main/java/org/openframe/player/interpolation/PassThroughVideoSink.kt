@@ -69,7 +69,16 @@ class PassThroughVideoSink(
     }
 
     override fun onRendererDisabled() {
-        releaseControl.onDisabled()
+        try {
+            // VideoFrameHandler callbacks are playback-thread confined. Retire them here,
+            // before the renderer releases its codec, rather than from factory cleanup.
+            pendingFrames.flush(resetTimestamp = true)
+            timeline.flush()
+            latestOutputPresentationTimeUs = null
+            endOfStreamPresentationTimeUs = null
+        } finally {
+            releaseControl.onDisabled()
+        }
     }
 
     override fun onRendererStarted() {
