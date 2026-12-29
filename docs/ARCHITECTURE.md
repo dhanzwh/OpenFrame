@@ -55,7 +55,7 @@ FrameBufferLease documents the lifetime boundary for decoder-borrowed versus pip
 
 ## Bounded queue and pair assembly
 
-BoundedFrameQueue is a thread-safe, fixed-capacity FIFO. DROP_OLDEST releases the evicted lease to keep fresh frames; REJECT_NEWEST leaves the incoming lease with the caller. Successful offer transfers lease responsibility to the queue, poll transfers it back, and clear/close release any queued leases. Presentation timestamps must be strictly increasing. A seek or stream discontinuity requires an explicit timestamp reset.
+BoundedFrameQueue is a thread-safe, fixed-capacity FIFO. DROP_OLDEST releases the evicted lease to keep fresh frames; REJECT_NEWEST leaves the incoming lease with the caller. Successful offer transfers lease responsibility to the queue, poll transfers it back, and clear/close release any queued leases. If DROP_OLDEST accepts the incoming frame but release of the evicted lease throws, FrameQueueEvictionReleaseException reports that the incoming frame remains queue-owned. Presentation timestamps must be strictly increasing. A seek or stream discontinuity requires an explicit timestamp reset.
 
 AdjacentFramePairAssembler turns A, B, C into overlapping pairs (A,B) and (B,C). It retains one assembler-owned token for the newest frame and gives each pair independent retained tokens. Pair close releases those tokens exactly once, including concurrent close calls; assembler reset/close releases its held source frame. The assembler is single-thread confined and rejects non-retainable leases rather than risking premature release. It does not yet acquire frames from Media3.
 
