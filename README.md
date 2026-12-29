@@ -1,6 +1,6 @@
 # OpenFrame
 
-**An open-source Android video player with its own real-time frame interpolation engine.**
+**An open-source Android video player exploring real-time frame interpolation.**
 
 OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. Android 16 on a Pixel/AOSP-derived ROM is the primary compatibility reference. The Poco Pad is an optional test device, not a mandatory Phase 2 completion target.
 
