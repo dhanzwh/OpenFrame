@@ -70,7 +70,7 @@ class BoundedFrameQueue(
         evicted?.let { removed ->
             try {
                 removed.bufferLease.release()
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
                 throw FrameQueueEvictionReleaseException(
                     acceptedPresentationTimeUs = frame.descriptor.presentationTimeUs,
                     droppedPresentationTimeUs = removed.descriptor.presentationTimeUs,

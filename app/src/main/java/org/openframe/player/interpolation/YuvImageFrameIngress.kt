@@ -167,6 +167,7 @@ class YuvImageFrameIngress(
         } catch (releaseError: Throwable) {
             if (releaseError !== error) error.addSuppressed(releaseError)
         }
+        if (error !is Exception) throw error
         return YuvImageIngressResult.Failed(error)
     }
 
@@ -178,6 +179,7 @@ class YuvImageFrameIngress(
             lease.release()
             result
         } catch (error: Throwable) {
+            if (error !is Exception) throw error
             YuvImageIngressResult.Failed(error)
         }
     }
