@@ -98,10 +98,10 @@ class PassThroughVideoSink(
 
     override fun flush(resetPosition: Boolean) {
         if (resetPosition) releaseControl.reset()
-        pendingFrames.flush(resetTimestamp = true)
         latestInputPresentationTimeUs = null
         latestOutputPresentationTimeUs = null
         endOfStreamPresentationTimeUs = null
+        pendingFrames.flush(resetTimestamp = true)
     }
 
     override fun isReady(rendererOtherwiseReady: Boolean): Boolean =
@@ -131,7 +131,9 @@ class PassThroughVideoSink(
     }
 
     override fun setVideoEffects(videoEffects: List<Effect>) {
-        check(videoEffects.isEmpty()) { "PassThroughVideoSink does not support video effects" }
+        if (videoEffects.isNotEmpty()) {
+            throw UnsupportedOperationException("PassThroughVideoSink does not support video effects")
+        }
     }
 
     override fun setStreamTimestampInfo(
@@ -294,8 +296,11 @@ class PassThroughVideoSink(
     override fun release() {
         if (released) return
         released = true
-        pendingFrames.close()
-        outputSurface = null
+        try {
+            pendingFrames.close()
+        } finally {
+            outputSurface = null
+        }
     }
 
     companion object {
