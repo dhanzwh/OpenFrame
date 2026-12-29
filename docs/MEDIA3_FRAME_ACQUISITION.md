@@ -30,6 +30,16 @@ A closer read of the exact 1.6.1 `DefaultVideoSink` implementation confirms the 
 
 `PendingVideoFrameQueue` is a bounded, playback-thread-confined FIFO for `VideoSink.VideoFrameHandler` callbacks. It preserves input order, permits equal timestamps, rejects regressions, and ensures accepted handlers are consumed by render/skip/flush/close. Rejected handlers remain caller-owned, matching `VideoSink.handleInputFrame`'s retry contract. It is deliberately separate from the pixel/lease queue: a `VideoFrameHandler` controls decoder-output release but does not expose the decoded pixels. Unit tests and the debug APK build are pending in [run 52445407174](https://github.com/dhanzwh/OpenFrame/actions/runs/52445407174). This component is not yet a `VideoSink` implementation and is not connected to ExoPlayer.
 
+## Implemented: bounded pending VideoSink handler queue
+
+`PendingVideoFrameQueue` is a bounded, playback-thread-confined FIFO for `VideoSink.VideoFrameHandler` callbacks. It preserves input order, permits equal timestamps, rejects regressions, and ensures accepted handlers are consumed by render/skip/flush/close. Rejected handlers remain caller-owned, matching `VideoSink.handleInputFrame`'s retry contract. The final queue contract, including next-frame metadata and retry ownership, passed [run 52445772685](https://github.com/dhanzwh/OpenFrame/actions/runs/52445772685).
+
+## Experimental pass-through sink and renderer factory
+
+`PassThroughVideoSink` implements a deliberately limited surface-to-surface sink using the public `VideoFrameReleaseControl`. It handles bounded frame-handler retention, release decisions, timestamp adjustment, output-surface lifecycle, basic video-size/first-frame/metadata notifications, flush, stream transitions, playback speed and end-of-stream state. It does not implement GPU processing, extra frame insertion, bitmap input, effects, or wakeup-listener support. The custom timing evaluator mirrors Media3's default late-frame threshold and forced-release gap, but does not implement the renderer's decoder-to-keyframe recovery logic.
+
+`OpenFrameRenderersFactory` demonstrates the verified `DefaultRenderersFactory.buildVideoRenderers(...)` extension point. It replaces the primary MediaCodec renderer with one configured through `MediaCodecVideoRenderer.Builder.setVideoSink(...)` and also supplies a matching secondary renderer for pre-warming. The normal app player remains on the default renderer factory. The prototype is not device-validated and must not be enabled for normal playback until surface lifecycle, seeking, audio/video sync, decoder fallback and DRM behavior are tested on hardware. CI is pending for the prototype sink/factory commits.
+
 ## What VideoFrameProcessor actually exposes
 
 The public `VideoFrameProcessor` API is surface/texture-oriented:
@@ -92,14 +102,13 @@ The adapter's unit tests, debug APK build and artifact upload passed in [run 523
 
 ## Next prototype acceptance criteria
 
-1. Implement a custom `DefaultRenderersFactory` that overrides `buildVideoRenderers(...)` and injects a pass-through `VideoSink` through `MediaCodecVideoRenderer.Builder.setVideoSink(...)`.
-2. Implement a pass-through `VideoSink` that renders the decoder's original frames without changing their presentation times.
-3. Test initialize, renderer enable/start/stop/disable, flush, stream change, surface set/clear, end-of-stream and release.
-4. Confirm `isReady`, `render` and wakeup behavior do not stall ExoPlayer.
-5. If pre-warming is enabled, provide a matching `buildSecondaryVideoRenderer(...)` implementation.
-6. Integrate the observing listener only when a supported VideoFrameProcessor factory route exists.
-7. Measure input-to-output latency and confirm no frame is retained beyond its valid lifetime.
-8. Only then test GPU-resident processing and whether the processing graph can produce additional frames with controlled timestamps.
+1. Exercise the opt-in `OpenFrameRenderersFactory` and `PassThroughVideoSink` on hardware before connecting them to the main player.
+2. Test initialize, renderer enable/start/stop/disable, flush, stream change, surface set/clear, end-of-stream and release.
+3. Confirm `isReady`, `render` and retry-on-full behavior do not stall ExoPlayer.
+4. If pre-warming is enabled, verify the matching `buildSecondaryVideoRenderer(...)` implementation.
+5. Integrate the observing listener only when a supported VideoFrameProcessor factory route exists.
+6. Measure input-to-output latency and confirm no frame is retained beyond its valid lifetime.
+7. Only then test GPU-resident processing and whether the processing graph can produce additional frames with controlled timestamps.
 
 ## Acceptance criteria before choosing an architecture
 
