@@ -80,4 +80,4 @@ Record device model, Android build, Media3 version, codec and reproducible steps
 
 ## Validation boundary
 
-CI runs unit tests, Android Lint, debug APK packaging and artifact uploads. It does not prove that every codec, track-selection path, ImageReader driver behavior or lifecycle transition works at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.
+CI runs JVM unit tests, Android Lint, debug APK packaging and artifact uploads. There are currently no Compose UI or Android instrumentation tests in the project. CI therefore does not prove document-picker behavior, actual MediaCodec playback, track-selection dialogs, Activity recreation, audio-focus interruptions, ImageReader driver behavior or lifecycle transitions at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.
