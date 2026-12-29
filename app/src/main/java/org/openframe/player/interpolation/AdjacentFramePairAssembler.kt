@@ -1,5 +1,7 @@
 package org.openframe.player.interpolation
 
+import java.util.concurrent.atomic.AtomicBoolean
+
 /**
  * Two adjacent source frames whose leases are independently retained for a
  * processing operation. Closing the pair releases both retained lease tokens.
@@ -10,7 +12,7 @@ class FramePair internal constructor(
     private val previousLease: RetainableFrameBufferLease,
     private val currentLease: RetainableFrameBufferLease
 ) : AutoCloseable {
-    private var closed = false
+    private val closed = AtomicBoolean(false)
 
     init {
         require(current.presentationTimeUs > previous.presentationTimeUs) {
@@ -20,7 +22,7 @@ class FramePair internal constructor(
 
     val previousBufferLease: RetainableFrameBufferLease
         get() {
-            check(!closed) { "Frame pair is closed" }
+            check(!closed.get()) { "Frame pair is closed" }
             return previousLease
         }
 
@@ -31,8 +33,7 @@ class FramePair internal constructor(
         }
 
     override fun close() {
-        if (closed) return
-        closed = true
+        if (!closed.compareAndSet(false, true)) return
         var releaseFailure: Throwable? = null
         try {
             previousLease.release()

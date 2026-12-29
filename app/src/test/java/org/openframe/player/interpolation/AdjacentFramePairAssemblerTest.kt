@@ -1,7 +1,10 @@
 package org.openframe.player.interpolation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 
 class AdjacentFramePairAssemblerTest {
     private class ResourceCounter {
@@ -103,6 +106,38 @@ class AdjacentFramePairAssemblerTest {
         assertEquals(0, secondResource.releases)
         assembler.close()
         assertEquals(1, secondResource.releases)
+    }
+
+    @Test
+    fun concurrentPairCloseReleasesEachLeaseExactlyOnce() {
+        val (previousFrame, previousResource) = frame(10L, 1L)
+        val (currentFrame, currentResource) = frame(20L, 2L)
+        val pair = FramePair(
+            previousFrame.descriptor,
+            currentFrame.descriptor,
+            previousFrame.bufferLease as RetainableFrameBufferLease,
+            currentFrame.bufferLease as RetainableFrameBufferLease
+        )
+        val start = CountDownLatch(1)
+        val completed = AtomicInteger()
+        val threads = List(8) {
+            Thread {
+                start.await()
+                pair.close()
+                completed.incrementAndGet()
+            }
+        }
+
+        threads.forEach { it.start() }
+        start.countDown()
+        threads.forEach { it.join() }
+
+        assertEquals(8, completed.get())
+        assertEquals(1, previousResource.releases)
+        assertEquals(1, currentResource.releases)
+        assertThrows(IllegalStateException::class.java) {
+            pair.previousBufferLease
+        }
     }
 
     @Test
