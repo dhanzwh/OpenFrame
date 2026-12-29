@@ -75,6 +75,28 @@ class BoundedFrameQueueTest {
     }
 
     @Test
+    fun reportsThatIncomingFrameWasAcceptedWhenEvictedLeaseReleaseThrows() {
+        val queue = BoundedFrameQueue(1, FrameQueueOverflowPolicy.DROP_OLDEST)
+        val (first, firstLease) = frame(10L, 1L, failOnRelease = true)
+        val (second, secondLease) = frame(20L, 2L)
+
+        queue.offer(first)
+        val failure = try {
+            queue.offer(second)
+            error("Expected eviction release failure")
+        } catch (error: FrameQueueEvictionReleaseException) {
+            error
+        }
+
+        assertEquals(20L, failure.acceptedPresentationTimeUs)
+        assertEquals(10L, failure.droppedPresentationTimeUs)
+        assertEquals("release failed for 1", failure.cause?.message)
+        assertEquals(1, firstLease.releaseCount)
+        assertEquals(0, secondLease.releaseCount)
+        assertEquals(second, queue.poll())
+    }
+
+    @Test
     fun rejectNewestLeavesIncomingLeaseWithCaller() {
         val queue = BoundedFrameQueue(1, FrameQueueOverflowPolicy.REJECT_NEWEST)
         val (first, _) = frame(10L, 1L)

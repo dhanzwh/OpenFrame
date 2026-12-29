@@ -38,7 +38,10 @@ class BoundedFrameQueue(
     /**
      * Offers a frame. On DROP_OLDEST, the evicted lease is released after leaving
      * the queue lock. Rejected packets remain caller-owned and must be released
-     * or retried by the caller.
+     * or retried by the caller. For DROP_OLDEST, the incoming frame is committed before
+     * the evicted lease is released. If that release callback throws,
+     * FrameQueueEvictionReleaseException explicitly reports that the incoming frame is
+     * already queue-owned; the caller must not release it.
      */
     fun offer(frame: LeasedFrame): FrameQueueOfferResult {
         var evicted: LeasedFrame? = null
@@ -64,7 +67,17 @@ class BoundedFrameQueue(
                 FrameQueueOfferResult.AcceptedAfterDropping(it.descriptor.presentationTimeUs)
             } ?: FrameQueueOfferResult.Accepted
         }
-        evicted?.bufferLease?.release()
+        evicted?.let { removed ->
+            try {
+                removed.bufferLease.release()
+            } catch (error: Exception) {
+                throw FrameQueueEvictionReleaseException(
+                    acceptedPresentationTimeUs = frame.descriptor.presentationTimeUs,
+                    droppedPresentationTimeUs = removed.descriptor.presentationTimeUs,
+                    cause = error
+                )
+            }
+        }
         return result
     }
 
@@ -116,6 +129,16 @@ class BoundedFrameQueue(
         failure?.let { throw it }
     }
 }
+
+class FrameQueueEvictionReleaseException(
+    val acceptedPresentationTimeUs: Long,
+    val droppedPresentationTimeUs: Long,
+    cause: Throwable
+) : IllegalStateException(
+    "Frame $acceptedPresentationTimeUs was accepted, but evicted frame " +
+        "$droppedPresentationTimeUs failed to release",
+    cause
+)
 
 enum class FrameQueueOverflowPolicy {
     /** Keep the freshest frames and release the oldest queued lease. */
