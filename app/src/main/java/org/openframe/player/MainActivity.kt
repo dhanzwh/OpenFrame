@@ -45,6 +45,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -93,7 +94,11 @@ private fun OpenFramePlayer() {
     var subtitleTrackCount by remember { mutableIntStateOf(0) }
     var resumeAfterForeground by remember { mutableStateOf(false) }
 
-    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val player = remember(context) {
+        ExoPlayer.Builder(context)
+            .setAudioAttributes(AudioAttributes.DEFAULT, true)
+            .build()
+    }
 
     fun updateVideoInfo(format: Format?, size: VideoSize) {
         val width = if (size.width > 0) size.width else format?.width ?: 0
