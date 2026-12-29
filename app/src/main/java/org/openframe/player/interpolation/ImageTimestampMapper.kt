@@ -23,15 +23,15 @@ class ImageTimestampMapper(
         require(maximumOffsetDriftNs >= 0L) { "maximumOffsetDriftNs must not be negative" }
     }
 
-    @Synchronized
+    @get:Synchronized
     val calibrationSampleCount: Int
         get() = offsetsNs.size
 
-    @Synchronized
+    @get:Synchronized
     val isCalibrated: Boolean
         get() = offsetsNs.size == requiredStableSamples
 
-    @Synchronized
+    @get:Synchronized
     val offsetNs: Long?
         get() = if (offsetsNs.size == requiredStableSamples) medianOffsetNs() else null
 
