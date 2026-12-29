@@ -9,8 +9,11 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 - Android project scaffold and Material 3 theme.
 - Media3 playback, local media selection, controls and track selection.
 - Playback lifecycle handling and diagnostics.
-- GitHub Actions debug build and packaging.
+- GitHub Actions debug build and packaging using the committed Gradle 8.11.1 Wrapper.
+- Playback URI/position/play-intent restoration across Activity recreation.
 - Physical-device runtime checks remain recommended, not mandatory for phase closure.
+
+The Phase 1 implementation audit on 2026-12-29 found and fixed playback-state restoration, same-URI reselection, restart play/pause semantics, and selected-video-format diagnostics. The Gradle Wrapper was also missing despite its properties file being present; the official 8.11.1 wrapper scripts/JAR and distribution checksum are now committed. Runtime behavior still requires the optional device smoke test.
 
 ## Phase 2 — Interpolation foundation
 

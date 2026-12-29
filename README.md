@@ -58,9 +58,13 @@ The initial dependency set is intentionally small. Native and AI dependencies wi
 
 Requirements: Android Studio, JDK 17, Android SDK Platform 35 and Gradle 8.11.1.
 
-Open the repository in Android Studio and sync the Gradle project. The GitHub Actions workflow uses Gradle 8.11.1. If that version is installed locally, run:
+Open the repository in Android Studio and sync the Gradle project. The committed Gradle Wrapper pins and verifies Gradle 8.11.1, so a separate Gradle installation is not required. Build with:
 
-    gradle :app:assembleDebug
+    ./gradlew :app:assembleDebug
+
+On Windows:
+
+    gradlew.bat :app:assembleDebug
 
 The debug APK is generated under app/build/outputs/apk/debug/.
 

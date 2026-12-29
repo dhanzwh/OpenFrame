@@ -21,6 +21,10 @@ Use a few locally stored files that you have permission to use. Include at least
 - [ ] Play/pause and seek controls respond correctly.
 - [ ] Restart returns playback to the beginning.
 - [ ] Selecting another file replaces the current item.
+- [ ] Selecting the currently open file again reloads it rather than silently doing nothing.
+- [ ] Rotating/recreating the Activity restores the selected URI, playback position and prior play/pause intent.
+- [ ] Restart returns to the beginning while preserving whether playback was playing or paused.
+- [ ] Video diagnostics reflect the active decoder format rather than an arbitrary format in the video track group.
 - [ ] Audio track dialog lists available tracks and switching works.
 - [ ] Subtitle dialog lists available tracks; selecting and disabling subtitles works.
 - [ ] Playback state and video dimensions appear in diagnostics.
