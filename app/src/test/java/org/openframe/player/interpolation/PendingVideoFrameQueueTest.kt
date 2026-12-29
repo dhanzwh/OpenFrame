@@ -47,6 +47,20 @@ class PendingVideoFrameQueueTest {
     }
 
     @Test
+    fun exposesNextFrameMetadataWithoutConsumingIt() {
+        val events = mutableListOf<String>()
+        val queue = PendingVideoFrameQueue(capacity = 2)
+
+        queue.offer(10L, RecordingHandler(events, "first"))
+        queue.offer(20L, RecordingHandler(events, "last"), isLastFrame = true)
+
+        assertEquals(PendingVideoFrameInfo(10L, false), queue.nextFrame)
+        assertEquals(10L, queue.skipNext())
+        assertEquals(PendingVideoFrameInfo(20L, true), queue.nextFrame)
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
     fun acceptsEqualTimestampsWithoutReorderingHandlers() {
         val events = mutableListOf<String>()
         val queue = PendingVideoFrameQueue(capacity = 2)
@@ -67,21 +81,26 @@ class PendingVideoFrameQueueTest {
     }
 
     @Test
-    fun skipsIncomingHandlerWhenQueueIsFullOrTimestampRegresses() {
+    fun rejectedOffersLeaveHandlerOwnershipWithCaller() {
         val events = mutableListOf<String>()
         val queue = PendingVideoFrameQueue(capacity = 1)
+        val full = RecordingHandler(events, "full")
+        val regressed = RecordingHandler(events, "regressed")
 
         queue.offer(20L, RecordingHandler(events, "kept"))
         assertEquals(
             PendingVideoFrameOfferResult.RejectedFull,
-            queue.offer(30L, RecordingHandler(events, "full"))
+            queue.offer(30L, full)
         )
         assertEquals(
             PendingVideoFrameOfferResult.RejectedNonMonotonic,
-            queue.offer(19L, RecordingHandler(events, "regressed"))
+            queue.offer(19L, regressed)
         )
 
         assertEquals(1, queue.size)
+        assertEquals(emptyList<String>(), events)
+        full.skip()
+        regressed.skip()
         assertEquals(listOf("skip:full", "skip:regressed"), events)
         assertEquals(20L, queue.skipNext())
         assertEquals(listOf("skip:full", "skip:regressed", "skip:kept"), events)
@@ -106,14 +125,15 @@ class PendingVideoFrameQueueTest {
         )
         queue.flush(resetTimestamp = true)
 
-        assertEquals(listOf("skip:old", "skip:before-reset", "skip:after-reset"), events)
+        assertEquals(listOf("skip:old", "skip:after-reset"), events)
         assertEquals(0, queue.size)
     }
 
     @Test
-    fun closeSkipsPendingFramesAndRejectsFutureOffers() {
+    fun closeSkipsPendingFramesAndRejectsFutureOffersWithoutTakingOwnership() {
         val events = mutableListOf<String>()
         val queue = PendingVideoFrameQueue(capacity = 2)
+        val late = RecordingHandler(events, "late")
 
         queue.offer(1L, RecordingHandler(events, "pending"))
         queue.close()
@@ -123,8 +143,10 @@ class PendingVideoFrameQueueTest {
         assertEquals(0, queue.size)
         assertEquals(
             PendingVideoFrameOfferResult.RejectedClosed,
-            queue.offer(2L, RecordingHandler(events, "late"))
+            queue.offer(2L, late)
         )
+        assertEquals(listOf("skip:pending"), events)
+        late.skip()
         assertEquals(listOf("skip:pending", "skip:late"), events)
     }
 

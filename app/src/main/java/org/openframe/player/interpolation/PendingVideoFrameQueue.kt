@@ -8,9 +8,8 @@ import java.util.ArrayDeque
  * Bounded FIFO for the callbacks representing decoded frames received by a VideoSink.
  *
  * The queue is confined to the sink's playback thread. Every handler accepted by the
- * queue is consumed exactly once by renderNext, skipNext, flush, or close. A handler
- * rejected by offer is skipped immediately so the renderer is never left waiting for
- * an output buffer that this queue cannot retain.
+ * queue is consumed exactly once by renderNext, skipNext, flush, or close. A rejected
+ * handler remains caller-owned, matching VideoSink.handleInputFrame's retry contract.
  *
  * Presentation timestamps must be non-decreasing. Equal timestamps are allowed because
  * this layer preserves Media3's input order rather than treating timestamps as unique IDs.
@@ -21,6 +20,7 @@ class PendingVideoFrameQueue(
 ) : AutoCloseable {
     private data class PendingFrame(
         val presentationTimeUs: Long,
+        val isLastFrame: Boolean,
         val handler: VideoSink.VideoFrameHandler
     )
 
@@ -38,31 +38,30 @@ class PendingVideoFrameQueue(
     val isClosed: Boolean
         get() = closed
 
+    val nextFrame: PendingVideoFrameInfo?
+        get() = frames.peekFirst()?.let {
+            PendingVideoFrameInfo(it.presentationTimeUs, it.isLastFrame)
+        }
+
     /**
-     * Transfers the handler to the queue on acceptance. On every rejection, the handler
-     * is skipped before this method returns and is not retained by the queue.
+     * Transfers the handler to the queue only on acceptance. On rejection, the caller
+     * retains responsibility and may retry after capacity/timeline state changes.
      */
     fun offer(
         presentationTimeUs: Long,
-        handler: VideoSink.VideoFrameHandler
+        handler: VideoSink.VideoFrameHandler,
+        isLastFrame: Boolean = false
     ): PendingVideoFrameOfferResult {
-        if (closed) {
-            handler.skip()
-            return PendingVideoFrameOfferResult.RejectedClosed
-        }
+        if (closed) return PendingVideoFrameOfferResult.RejectedClosed
 
         val previousTimestampUs = lastAcceptedPresentationTimeUs
         if (previousTimestampUs != null && presentationTimeUs < previousTimestampUs) {
-            handler.skip()
             return PendingVideoFrameOfferResult.RejectedNonMonotonic
         }
 
-        if (frames.size == capacity) {
-            handler.skip()
-            return PendingVideoFrameOfferResult.RejectedFull
-        }
+        if (frames.size == capacity) return PendingVideoFrameOfferResult.RejectedFull
 
-        frames.addLast(PendingFrame(presentationTimeUs, handler))
+        frames.addLast(PendingFrame(presentationTimeUs, isLastFrame, handler))
         lastAcceptedPresentationTimeUs = presentationTimeUs
         return PendingVideoFrameOfferResult.Accepted
     }
@@ -116,6 +115,11 @@ class PendingVideoFrameQueue(
         failure?.let { throw it }
     }
 }
+
+data class PendingVideoFrameInfo(
+    val presentationTimeUs: Long,
+    val isLastFrame: Boolean
+)
 
 sealed interface PendingVideoFrameOfferResult {
     data object Accepted : PendingVideoFrameOfferResult
