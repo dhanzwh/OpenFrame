@@ -36,7 +36,7 @@ class OpenFrameRenderersFactory(context: Context) : DefaultRenderersFactory(cont
             try {
                 sink.release()
             } catch (error: Throwable) {
-                if (failure == null) failure = error else failure!!.addSuppressed(error)
+                if (failure == null) failure = error else if (failure !== error) failure!!.addSuppressed(error)
             }
         }
         failure?.let { throw it }
