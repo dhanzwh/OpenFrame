@@ -1,12 +1,18 @@
 # Decoded pixel acquisition investigation
 
-Status: Investigation only. No pixel-acquisition implementation is connected to the player.
+Status: A diagnostic ImageReader source and timestamp mapper are implemented and CI-validated, but neither is connected to the player or decoder. Physical-device pixel acquisition remains unproven.
 
 ## Why this is a separate milestone
 
 The custom VideoSink prototype controls when Media3 releases a decoder output buffer, but VideoFrameHandler only exposes render(timestampNs) and skip(). It does not expose decoded pixels. A useful interpolation backend needs a stable representation of at least two adjacent source frames, their timestamps, colour information and a lifetime/fence contract.
 
 The two most plausible Android surface paths are ImageReader for CPU-visible images and SurfaceTexture for GPU-resident textures. Neither should be selected without a device prototype.
+
+## Implemented building block: diagnostic ImageReader source
+
+`ImageReaderFrameSource` creates a YUV_420_888 reader and exposes its producer Surface. It acquires frames with `acquireNextImage()` in FIFO order on a dedicated HandlerThread, wraps each acquired `Image` in an explicit `DECODER_BORROWED` lease, tracks outstanding acquisitions, and reports `maxImages` exhaustion. The default budget is four images. Consumers must close each delivered image promptly; source shutdown closes any remaining leases. The source is not wired to `PassThroughVideoSink` or Media3 yet, so it does not claim that MediaCodec is producing pixels into it. The implementation and tests passed unit tests, debug APK build and artifact upload in [run 52450442541](https://github.com/dhanzwh/OpenFrame/actions/runs/52450442541).
+
+`ImageTimestampMapper` maps ImageReader timestamps to Media3 PTS only after explicitly matched samples establish a stable offset. It requires five stable samples by default and resets calibration when offset drift exceeds its configured one-millisecond tolerance. That tolerance is provisional and must be measured on the target device. Until calibration succeeds, the mapper returns no PTS rather than guessing.
 
 ## Candidate A: ImageReader with YUV_420_888
 

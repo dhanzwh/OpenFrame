@@ -46,6 +46,20 @@ For each failure, record:
 
 Do not upload copyrighted media samples or personal files to the issue. A short description of the media format is enough.
 
+## Phase 2 ImageReader acquisition validation (not yet performed)
+
+The ImageReader source currently exists as an isolated component and is not connected to the renderer. When a hardware experiment wires it to a decoder output surface, verify:
+
+- [ ] The decoder accepts the YUV_420_888 ImageReader surface at the tested resolution.
+- [ ] Acquired images report expected dimensions, crop rectangle, three planes, row strides and pixel strides.
+- [ ] ImageReader timestamps can be paired with VideoFrameHandler PTS without missing, duplicate or reordered frames.
+- [ ] ImageTimestampMapper reaches stable calibration and stays within a measured drift tolerance over a sustained sample window.
+- [ ] Every acquired image is closed exactly once and acquiredImageCount returns to zero after draining/closing.
+- [ ] Holding maxImages images produces observable backpressure, and closing one image allows acquisition to continue.
+- [ ] Seek, stream change, flush, format change and source close do not leak images or deadlock the decoder.
+
+Do not mark pixel acquisition complete from compilation or synthetic mapper tests alone.
+
 ## Phase 2 experimental sink validation (not yet performed)
 
 Do not enable `OpenFrameRenderersFactory` in the normal app until this checklist has been run on a physical Android device. The current CI build validates compilation and pure Kotlin tests only.

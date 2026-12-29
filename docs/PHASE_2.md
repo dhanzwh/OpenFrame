@@ -11,7 +11,7 @@ Define a safe, measurable boundary between ordinary Media3 playback and future f
         v
     PendingVideoFrameQueue (bounded handler lifetime; CI passed)
         |
-        | decoded pixel/texture access: integration work, not yet implemented
+        | diagnostic ImageReader source exists; decoder-to-reader connection still not implemented
         v
     FrameDescriptor + FrameBufferLease
         |

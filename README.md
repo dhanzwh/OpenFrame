@@ -30,6 +30,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 - [x] Asynchronous backend contract and bounded metrics primitives.
 - [x] Bounded Media3 frame-handler queue and pass-through sink prototype.
 - [x] Opt-in renderer factory using Media3's protected renderer extension point.
+- [x] Diagnostic YUV_420_888 ImageReader source and calibrated timestamp mapper (not connected to the player).
 - [ ] Hardware validation of surface lifecycle, seeking, readiness and A/V synchronization.
 - [ ] Prove decoded pixel/texture access and a safe intermediate-frame output path.
 
