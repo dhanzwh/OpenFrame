@@ -2,11 +2,13 @@ package org.openframe.player.interpolation
 
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
+import androidx.media3.common.util.UnstableApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@UnstableApi
 class Media3FrameColorInfoAdapterTest {
     @Test
     fun mapsBt709LimitedSdrMetadata() {
