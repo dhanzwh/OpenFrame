@@ -136,4 +136,36 @@ class ImageTimestampMapperTest {
 
         assertNull(mapper.toPresentationTimeUs(1_000_000L))
     }
+    @Test
+    fun rejectsInvalidClockModelConfiguration() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ImageTimestampMapper(requiredStableSamples = 2)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ImageTimestampMapper(maximumResidualNs = -1L)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ImageTimestampMapper(minimumClockScale = 0.0)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ImageTimestampMapper(minimumClockScale = 2.0, maximumClockScale = 1.0)
+        }
+    }
+
+    @Test
+    fun refusesClockRelationshipsOutsideConfiguredScaleBounds() {
+        val mapper = ImageTimestampMapper(
+            requiredStableSamples = 3,
+            minimumClockScale = 0.5,
+            maximumClockScale = 1.5
+        )
+        repeat(3) { index ->
+            val imageNs = 1_000_000_000L + index * 10_000_000L
+            val ptsUs = (2_000_000_000L + index * 20_000_000L) / 1_000L
+            assertFalse(mapper.observeMatchedSample(imageNs, ptsUs))
+        }
+        assertFalse(mapper.isCalibrated)
+        assertNull(mapper.toPresentationTimeUs(1_040_000_000L))
+    }
+
 }
