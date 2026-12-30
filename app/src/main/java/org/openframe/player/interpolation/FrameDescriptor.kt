@@ -152,6 +152,7 @@ data class FramePlane(
 
 enum class FrameColorPrimaries {
     UNSPECIFIED,
+    BT601,
     BT709,
     BT2020,
     DISPLAY_P3
@@ -183,7 +184,9 @@ data class FrameColorInfo(
     val transfer: FrameColorTransfer = FrameColorTransfer.UNSPECIFIED,
     val matrix: FrameColorMatrix = FrameColorMatrix.UNSPECIFIED,
     val range: FrameColorRange = FrameColorRange.UNSPECIFIED,
-    val hdrStaticMetadata: FrameHdrStaticMetadata? = null
+    val hdrStaticMetadata: FrameHdrStaticMetadata? = null,
+    /** True when CTA-861.3 static HDR bytes were supplied but not decoded into fields. */
+    val hasHdrStaticMetadata: Boolean = false
 )
 
 /** Optional mastering/content-light values. Null means the source did not provide it. */
