@@ -1,13 +1,13 @@
-# Phase 1 runtime validation (optional)
+# Phase 1 runtime validation
 
-This checklist is an optional runtime smoke test. It is not a gate for closing Phase 1. The primary compatibility target is Android 16 on a Pixel/AOSP-derived ROM. The Poco Pad is one possible test device, not a mandatory reference device.
+Automated Phase 1 smoke coverage runs on an Android 17 (API 37) emulator in GitHub Actions. This checklist covers additional manual validation with any available Android device; no specific OEM, ROM, AOSP base or tablet is required. Physical-device testing improves confidence in real codecs, audio routing and lifecycle behavior, but a POCO Pad-specific test is not a Phase 1 requirement.
 
 ## Install the CI build
 
 1. Open the [Android CI workflow runs](https://github.com/dhanzwh/OpenFrame/actions/workflows/android-ci.yml).
 2. Open a successful run for the commit you want to test.
 3. Download the `openframe-debug-apk` artifact and extract the APK.
-4. Install it on an Android 16 Pixel/AOSP device. If using ADB:
+4. Install it on any Android device running API 26 or later. If using ADB:
 
        adb install -r app-debug.apk
 
@@ -80,4 +80,4 @@ Record device model, Android build, Media3 version, codec and reproducible steps
 
 ## Validation boundary
 
-CI runs JVM unit tests, Android Lint, debug APK packaging and artifact uploads. There are currently no Compose UI or Android instrumentation tests in the project. CI therefore does not prove document-picker behavior, actual MediaCodec playback, track-selection dialogs, Activity recreation, audio-focus interruptions, ImageReader driver behavior or lifecycle transitions at runtime. Runtime testing is recommended for confidence and bug discovery, but a Poco Pad-specific test is not required to complete Phase 1.
+CI runs JVM unit tests, Android Lint, debug APK packaging, artifact uploads and an Android 17 emulator instrumentation test. The emulator smoke test verifies the initial Compose player screen and its empty-state controls. It does not yet prove document-picker selection, actual MediaCodec playback, track-selection dialogs, Activity recreation with an active media item, audio-focus interruptions or OEM codec behavior. Manual testing on any Android device is welcome for those areas, but no particular POCO Pad, AOSP build or ROM is required for Phase 1.
