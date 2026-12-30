@@ -1,6 +1,6 @@
 # Phase 1 runtime validation
 
-Automated Phase 1 smoke coverage runs on an Android 17 (API 37, Cinnamon Bun preview) emulator in GitHub Actions. This checklist covers additional manual validation with any available Android device; no specific OEM, ROM, AOSP base or tablet is required. Physical-device testing improves confidence in real codecs, audio routing and lifecycle behavior, but a POCO Pad-specific test is not a Phase 1 requirement.
+Automated Phase 1 smoke coverage runs on an Android 16 (API 36) emulator in GitHub Actions. This checklist covers additional manual validation with any available Android device; no specific OEM, ROM, AOSP base or tablet is required. Physical-device testing improves confidence in real codecs, audio routing and lifecycle behavior, but a POCO Pad-specific test is not a Phase 1 requirement.
 
 ## Install the CI build
 

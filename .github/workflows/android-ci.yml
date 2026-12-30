@@ -58,7 +58,7 @@ jobs:
           retention-days: 14
 
   emulator-smoke-test:
-    name: Android 17 emulator smoke tests
+    name: Android 16 emulator smoke tests
     runs-on: ubuntu-latest
     needs: debug-build
     timeout-minutes: 35
@@ -75,13 +75,13 @@ jobs:
       - name: Set up Gradle Wrapper
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run instrumentation tests on Android 17
+      - name: Run instrumentation tests on Android 16
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: CinnamonBun
-          system-image-api-level: CinnamonBun
+          api-level: 36
+          system-image-api-level: 36
           target: google_apis
-          channel: canary
+          channel: stable
           arch: x86_64
           profile: pixel_6
           disable-animations: true

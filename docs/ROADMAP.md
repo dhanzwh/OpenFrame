@@ -11,7 +11,7 @@ Status: Planned, In progress, Implemented; validation pending, Completed or Bloc
 - Playback lifecycle handling, diagnostics and Activity recreation restoration.
 - Same-URI reselection and Restart play/pause semantics repaired.
 - Gradle 9.6.0 Wrapper, Android Gradle Plugin 9.4.1, Kotlin 2.4.10 and wrapper-based CI.
-- Compile/target SDK 37 (Android 17 Cinnamon Bun preview); minSdk remains 26.
+- Compile SDK 37 (Android 17 Cinnamon Bun preview); target SDK 36 (latest stable target); minSdk remains 26.
 - CI runs unit tests, Android Lint and the debug APK build, and uploads both APK and lint report artifacts.
 - Android 17 API 37 emulator smoke test launches the Activity and verifies the initial player UI and disabled controls.
 - Physical-device playback tests remain useful for codec/audio-focus behavior but are not a Phase 1 gate.

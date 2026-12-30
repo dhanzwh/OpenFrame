@@ -72,7 +72,7 @@ The debug APK is generated under app/build/outputs/apk/debug/.
 
 ## Device strategy
 
-CI uses an Android 17 (API 37, Cinnamon Bun preview) emulator for automated UI smoke tests. The app's minimum supported OS remains Android 8.0 (API 26); compile/target SDK versions do not force a device ROM or OEM skin. Physical-device testing is still needed for codec quirks, audio focus interactions, thermals and sustained GPU performance. No specific tablet or AOSP-derived ROM is required to complete Phase 1.
+CI uses an Android 16 (API 36) emulator for automated UI smoke tests. The app's minimum supported OS remains Android 8.0 (API 26); compile/target SDK versions do not force a device ROM or OEM skin. Physical-device testing is still needed for codec quirks, audio focus interactions, thermals and sustained GPU performance. No specific tablet or AOSP-derived ROM is required to complete Phase 1.
 
 ## Licensing and attribution
 
