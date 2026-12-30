@@ -2,7 +2,7 @@
 
 **An open-source Android video player exploring real-time frame interpolation.**
 
-OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. The project compiles against the latest Android SDK (API 37, Android 17 Cinnamon Bun preview) and runs automated smoke tests on an Android 17 emulator. Device-specific ROM requirements are not part of the compatibility contract.
+OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. The project compiles against the latest Android SDK (API 37, Android 17 Cinnamon Bun preview) targets API 36 and runs automated smoke tests on an Android 16 (API 36) emulator. Device-specific ROM requirements are not part of the compatibility contract.
 
 > **Status:** Early development · Phase 2: interpolation foundation  
 > The timing, metadata, ownership and asynchronous backend contracts are in place. A diagnostic ImageReader/YUV ingress bridge can transfer matched acquired images into the bounded frame queue, but its surface is not connected to Media3's decoder. No live decoded pixels reach an interpolation backend and no intermediate frames are generated. The normal app player still uses Media3's default renderer.
@@ -22,7 +22,7 @@ OpenFrame is an Android-first project exploring smooth, high-frame-rate video pl
 - [x] Local media selection, playback controls, seeking and track selection, with Media3 audio-focus handling.
 - [x] Playback lifecycle handling and basic diagnostics.
 - [x] GitHub Actions unit-test, Android Lint and debug-build workflow with APK/lint-report artifacts.
-- [x] Android 17 emulator launch smoke test in CI.
+- [x] Android 16 emulator launch smoke test in CI.
 - [ ] Optional physical-device runtime smoke test.
 
 ### Phase 2 — Interpolation foundation (in progress)
