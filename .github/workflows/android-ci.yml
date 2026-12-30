@@ -46,6 +46,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: openframe-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run instrumentation tests on Android 16
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -65,15 +76,4 @@ jobs:
           name: openframe-emulator-test-report
           path: app/build/reports/androidTests/connected/
           if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: openframe-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
           retention-days: 14
