@@ -2,7 +2,7 @@
 
 **An open-source Android video player exploring real-time frame interpolation.**
 
-OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. The project compiles against the latest stable Android SDK (API 37) and runs automated smoke tests on an Android 17 emulator. Device-specific ROM requirements are not part of the compatibility contract.
+OpenFrame is an Android-first project exploring smooth, high-frame-rate video playback through a modular player and interpolation architecture. The project compiles against the latest Android SDK (API 37, Android 17 Cinnamon Bun preview) and runs automated smoke tests on an Android 17 emulator. Device-specific ROM requirements are not part of the compatibility contract.
 
 > **Status:** Early development · Phase 2: interpolation foundation  
 > The timing, metadata, ownership and asynchronous backend contracts are in place. A diagnostic ImageReader/YUV ingress bridge can transfer matched acquired images into the bounded frame queue, but its surface is not connected to Media3's decoder. No live decoded pixels reach an interpolation backend and no intermediate frames are generated. The normal app player still uses Media3's default renderer.
@@ -72,7 +72,7 @@ The debug APK is generated under app/build/outputs/apk/debug/.
 
 ## Device strategy
 
-CI uses an Android 17 (API 37) emulator for automated UI smoke tests. The app's minimum supported OS remains Android 8.0 (API 26); compile/target SDK versions do not force a device ROM or OEM skin. Physical-device testing is still needed for codec quirks, audio focus interactions, thermals and sustained GPU performance. No specific tablet or AOSP-derived ROM is required to complete Phase 1.
+CI uses an Android 17 (API 37, Cinnamon Bun preview) emulator for automated UI smoke tests. The app's minimum supported OS remains Android 8.0 (API 26); compile/target SDK versions do not force a device ROM or OEM skin. Physical-device testing is still needed for codec quirks, audio focus interactions, thermals and sustained GPU performance. No specific tablet or AOSP-derived ROM is required to complete Phase 1.
 
 ## Licensing and attribution
 
