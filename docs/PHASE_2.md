@@ -160,3 +160,13 @@ These results validate compilation and pure Kotlin unit tests, not runtime decod
 2. Validate renderer lifecycle, readiness, flush, output-surface changes, seeks and presentation scheduling.
 3. Prove a supported route to GPU-resident frame processing or evaluate a controlled decoder/output pipeline.
 4. Compare custom sink, Media3 upgrade and controlled decoder/output strategies for actual intermediate-frame insertion.
+
+## Next integration gate: distinct decoder and display surfaces
+
+The next implementation step is not to swap the current sink's surface blindly. Media3 calls `getInputSurface()` to obtain the decoder target, while `setOutputSurfaceInfo()` supplies the surface used for presentation. The current pass-through prototype aliases these two roles, which is correct for direct playback but cannot also feed an ImageReader.
+
+A diagnostic acquisition sink must own a separate ImageReader producer surface and return that from `getInputSurface()`, while retaining the renderer-provided display surface for presentation. Before implementing that sink, verify the exact MediaCodec renderer lifecycle for initial configuration, codec reuse, input-format changes, output-surface replacement, flush, disable and release. In particular, do not recreate an ImageReader while MediaCodec may still hold its old Surface, and do not assume a new format callback arrives early enough to replace the decoder target safely.
+
+The first integration should remain opt-in and diagnostic. It must fail closed to the ordinary pass-through path when the requested reader size/format cannot be supported, and it must expose explicit ownership for the reader, callback thread and acquired images. It must not silently route the production player through an unvalidated decoder surface.
+
+**Acceptance gate:** prove on a real device that MediaCodec writes decoded frames into the distinct ImageReader surface, the paired VideoFrameHandler callbacks correspond one-to-one with acquired images, and every image is released across normal playback, backpressure, seek, format change, surface replacement and teardown. Until then, Phase 2 remains in progress and no pixel-acquisition or interpolation claim is made.
