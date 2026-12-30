@@ -173,6 +173,6 @@ The first integration should remain opt-in and diagnostic. It must fail closed t
 
 ## Media3 color metadata bridge
 
-The YUV descriptor path now has a small adapter from Media3 `ColorInfo` to OpenFrame's platform-neutral color model. It maps declared BT.601/BT.709/BT.2020 color-space values, limited/full range, and SDR/sRGB/PQ/HLG transfer characteristics. Null or unknown values remain explicitly unspecified; the adapter does not invent a default color profile.
+The YUV descriptor path now has a small adapter from Media3 `ColorInfo` to OpenFrame's platform-neutral color model. It maps declared BT.601/BT.709/BT.2020 color-space values, limited/full range, and SDR/sRGB/linear/gamma-2.2/PQ/HLG transfer characteristics. Null or unknown values remain explicitly unspecified; the adapter does not invent a default color profile.
 
 Media3's CTA-861.3 static HDR payload is not decoded into mastering/content-light numbers by this adapter. The descriptor records only that static HDR metadata was present, so a future processor can distinguish "no metadata supplied" from "metadata supplied but not decoded." This is deliberately not an HDR conversion implementation and does not prove that ImageReader output preserves HDR precision or dataspace. Unit tests cover known mappings, unknown values, null metadata and HDR-payload presence; device-level dataspace and bit-depth validation remains open.
