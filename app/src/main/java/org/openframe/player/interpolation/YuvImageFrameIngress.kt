@@ -12,7 +12,9 @@ data class YuvImageFormatMetadata(
 ) {
     init {
         require(displayWidth > 0 && displayHeight > 0)
-        require(rotationDegrees in setOf(0, 90, 180, 270))
+        require(rotationDegrees == 0 || rotationDegrees == 90 || rotationDegrees == 180 || rotationDegrees == 270) {
+            "rotationDegrees must be one of 0, 90, 180 or 270"
+        }
     }
 }
 
