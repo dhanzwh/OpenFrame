@@ -28,6 +28,8 @@ object Media3FrameColorInfoAdapter {
             transfer = when (colorInfo.colorTransfer) {
                 C.COLOR_TRANSFER_SDR -> FrameColorTransfer.BT709
                 C.COLOR_TRANSFER_SRGB -> FrameColorTransfer.SRGB
+                C.COLOR_TRANSFER_LINEAR -> FrameColorTransfer.LINEAR
+                C.COLOR_TRANSFER_GAMMA_2_2 -> FrameColorTransfer.GAMMA_2_2
                 C.COLOR_TRANSFER_ST2084 -> FrameColorTransfer.ST2084_PQ
                 C.COLOR_TRANSFER_HLG -> FrameColorTransfer.ARIB_B67_HLG
                 else -> FrameColorTransfer.UNSPECIFIED

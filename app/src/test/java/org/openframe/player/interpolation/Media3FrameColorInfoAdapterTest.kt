@@ -69,6 +69,15 @@ class Media3FrameColorInfoAdapterTest {
     }
 
     @Test
+    fun mapsLinearAndGamma22TransferCharacteristics() {
+        val linear = ColorInfo.Builder().setColorTransfer(C.COLOR_TRANSFER_LINEAR).build()
+        val gamma = ColorInfo.Builder().setColorTransfer(C.COLOR_TRANSFER_GAMMA_2_2).build()
+
+        assertEquals(FrameColorTransfer.LINEAR, Media3FrameColorInfoAdapter.from(linear).transfer)
+        assertEquals(FrameColorTransfer.GAMMA_2_2, Media3FrameColorInfoAdapter.from(gamma).transfer)
+    }
+
+    @Test
     fun mapsBt601Colorimetry() {
         val source = ColorInfo.Builder()
             .setColorSpace(C.COLOR_SPACE_BT601)

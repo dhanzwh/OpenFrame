@@ -162,6 +162,8 @@ enum class FrameColorTransfer {
     UNSPECIFIED,
     BT709,
     SRGB,
+    LINEAR,
+    GAMMA_2_2,
     ST2084_PQ,
     ARIB_B67_HLG
 }
