@@ -78,7 +78,10 @@ jobs:
       - name: Run instrumentation tests on Android 17
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 37
+          api-level: CinnamonBun
+          system-image-api-level: CinnamonBun
+          target: google_apis
+          channel: canary
           arch: x86_64
           profile: pixel_6
           disable-animations: true
