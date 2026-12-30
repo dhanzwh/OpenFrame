@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(AndroidJUnit4::class)
-@UnstableApi
+@OptIn(UnstableApi::class)
 class ImageReaderFrameSourceLifecycleTest {
 
     @Test
